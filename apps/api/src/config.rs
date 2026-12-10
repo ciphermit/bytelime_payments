@@ -11,7 +11,7 @@ pub enum Environment {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct Config {
+pub struct AppConfig {
     pub environment: Environment,
     pub database_url: SecretString,
 
@@ -37,20 +37,23 @@ fn default_max_connections() -> u32 {
     100
 }
 
-enum ConfigError {
+#[derive(Debug, thiserror::Error)]
+pub enum AppConfigError {
+    #[error("Unexpected error occured: {0}")]
     Unexpected(String),
 }
 
-impl Config {
-    pub fn from_env() -> Result<Self, ConfigError> {
-        let config: Self = envy::from_env().map_err(|e| ConfigError::Unexpected(e.to_string()))?;
+impl AppConfig {
+    pub fn from_env() -> Result<Self, AppConfigError> {
+        let config: Self =
+            envy::from_env().map_err(|e| AppConfigError::Unexpected(e.to_string()))?;
 
         config.validate()?;
 
         Ok(config)
     }
 
-    fn validate(&self) -> Result<(), ConfigError> {
-        Err(ConfigError::Unexpected("Not implemented".to_string()))
+    fn validate(&self) -> Result<(), AppConfigError> {
+        Ok(())
     }
 }
