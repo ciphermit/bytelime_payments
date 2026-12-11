@@ -1,0 +1,4 @@
+[jobs.run]
+command = ["cargo", "run", "-p", "bytelime_payments_api"]
+need_stdout = true
+on_change_strategy = "kill_then_restart"
