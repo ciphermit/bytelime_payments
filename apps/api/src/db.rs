@@ -1,23 +1,23 @@
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use secrecy::ExposeSecret;
+use sqlx::{Pool, Postgres, postgres::PgPoolOptions};
 use std::time::Duration;
+use tracing::info;
 
-#[derive(Debug, Clone)]
-pub struct DbConfig {
-    pub url: String,
-    pub max_connections: u32,
-    pub min_connections: u32,
-    pub acquire_timeout_secs: u64,
-    pub idle_timeout_secs: u64,
-    pub max_lifetime_secs: u64,
-}
+use crate::config::DbConfig;
 
-pub async fn init_pool(cfg: &DbConfig) -> Result<PgPool, sqlx::Error> {
-    PgPoolOptions::new()
-        .max_connections(cfg.max_connections)
-        .min_connections(cfg.min_connections)
-        .acquire_timeout(Duration::from_secs(cfg.acquire_timeout_secs))
-        .idle_timeout(Some(Duration::from_secs(cfg.idle_timeout_secs)))
-        .max_lifetime(Some(Duration::from_secs(cfg.max_lifetime_secs)))
-        .connect(&cfg.url)
-        .await
+pub async fn create_pool(config: &DbConfig) -> Result<Pool<Postgres>, sqlx::error::Error> {
+    info!("Initializing database connection");
+
+    let pool = PgPoolOptions::new()
+        .max_connections(config.max_connections)
+        .min_connections(config.min_connections)
+        .acquire_timeout(Duration::from_secs(5))
+        .idle_timeout(Some(Duration::from_secs(600)))
+        .max_lifetime(Some(Duration::from_secs(1800)))
+        .connect(config.postgres_url.expose_secret())
+        .await?;
+
+    info!("Database connection established");
+
+    Ok(pool)
 }

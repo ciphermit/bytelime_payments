@@ -10,10 +10,9 @@ pub enum Environment {
     Production,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct AppConfig {
     pub environment: Environment,
-    pub database_url: SecretString,
 
     #[serde(default = "default_host")]
     pub app_host: IpAddr,
@@ -21,8 +20,7 @@ pub struct AppConfig {
     #[serde(default = "default_port")]
     pub app_port: u16,
 
-    #[serde(default = "default_max_connections")]
-    pub default_max_connections: u32,
+    pub db: DbConfig,
 }
 
 fn default_host() -> IpAddr {
@@ -31,10 +29,6 @@ fn default_host() -> IpAddr {
 
 fn default_port() -> u16 {
     4747
-}
-
-fn default_max_connections() -> u32 {
-    100
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -56,4 +50,23 @@ impl AppConfig {
     fn validate(&self) -> Result<(), AppConfigError> {
         Ok(())
     }
+}
+
+#[derive(Debug, Deserialize, Clone)]
+pub struct DbConfig {
+    pub postgres_url: SecretString,
+
+    #[serde(default = "default_max_db_connections")]
+    pub max_connections: u32,
+
+    #[serde(default = "default_min_db_connections")]
+    pub min_connections: u32,
+}
+
+fn default_max_db_connections() -> u32 {
+    100
+}
+
+fn default_min_db_connections() -> u32 {
+    2
 }

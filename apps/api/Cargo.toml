@@ -13,4 +13,6 @@ sqlx = {version = "0.9.1", features = ["postgres", "runtime-tokio", "tls-rustls-
 dotenvy = {version = "0.15.7"}
 secrecy = {version = "0.10.3", features = ["serde"]}
 envy = {version = "0.4.2"}
+tracing = {version = "0.1.44"}
+tracing-subscriber = {version = "0.3.23"}
 
