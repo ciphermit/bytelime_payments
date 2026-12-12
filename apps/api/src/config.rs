@@ -20,6 +20,7 @@ pub struct AppConfig {
     #[serde(default = "default_port")]
     pub app_port: u16,
 
+    #[serde(flatten)]
     pub db: DbConfig,
 }
 

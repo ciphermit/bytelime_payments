@@ -1,5 +1,4 @@
 use axum;
-use secrecy::ExposeSecret;
 use sqlx::PgPool;
 use tracing::info;
 
@@ -41,8 +40,8 @@ impl App {
 
     pub async fn run(self) -> Result<(), AppError> {
         let addr = (self.config.app_host, self.config.app_port);
-
-        let listener = tokio::net::TcpListener::bind(addr).await?;
+        let env = &self.config.environment.clone();
+        let listener = tokio::net::TcpListener::bind(&addr).await?;
 
         let app_state = AppState {
             db_pool: self.db_pool,
@@ -51,6 +50,7 @@ impl App {
 
         let router = create_router(app_state);
 
+        info!("Running on http://{}:{} (env: {:?})", &addr.0, &addr.1, env);
         axum::serve(listener, router).await?;
 
         Ok(())
