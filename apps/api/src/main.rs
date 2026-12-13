@@ -7,6 +7,7 @@ use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitEx
 mod app;
 mod config;
 mod db;
+mod domain;
 mod router;
 
 #[tokio::main]

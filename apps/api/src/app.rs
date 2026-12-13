@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use axum;
 use sqlx::PgPool;
 use tracing::info;
@@ -22,9 +24,8 @@ pub struct App {
     db_pool: PgPool,
 }
 
-#[derive(Clone)]
 pub struct AppState {
-    config: AppConfig,
+    pub config: AppConfig,
     db_pool: PgPool,
 }
 
@@ -43,10 +44,10 @@ impl App {
         let env = &self.config.environment.clone();
         let listener = tokio::net::TcpListener::bind(&addr).await?;
 
-        let app_state = AppState {
+        let app_state = Arc::new(AppState {
             db_pool: self.db_pool,
             config: self.config,
-        };
+        });
 
         let router = create_router(app_state);
 

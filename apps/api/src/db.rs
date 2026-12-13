@@ -1,11 +1,11 @@
 use secrecy::ExposeSecret;
-use sqlx::{Pool, Postgres, postgres::PgPoolOptions};
+use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::time::Duration;
 use tracing::info;
 
 use crate::config::DbConfig;
 
-pub async fn create_pool(config: &DbConfig) -> Result<Pool<Postgres>, sqlx::error::Error> {
+pub async fn create_pool(config: &DbConfig) -> Result<PgPool, sqlx::error::Error> {
     info!("Initializing database connection");
 
     let pool = PgPoolOptions::new()
