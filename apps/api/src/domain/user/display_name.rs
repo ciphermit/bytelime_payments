@@ -1,0 +1,28 @@
+const MIN_LENGTH: usize = 2;
+const MAX_LENGTH: usize = 64;
+
+#[derive(Debug, thiserror::Error)]
+pub enum DisplayNameError {
+    #[error("Name must be at least {} characters long", MIN_LENGTH)]
+    TooShort,
+
+    #[error("Name must be no more than {} characters long", MAX_LENGTH)]
+    TooLong,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct DisplayName(String);
+
+impl DisplayName {
+    pub fn new(value: &str) -> Result<Self, DisplayNameError> {
+        if value.chars().count() > MAX_LENGTH {
+            return Err(DisplayNameError::TooLong);
+        }
+
+        if value.chars().count() < MIN_LENGTH {
+            return Err(DisplayNameError::TooShort);
+        }
+
+        Ok(Self(value.into()))
+    }
+}
