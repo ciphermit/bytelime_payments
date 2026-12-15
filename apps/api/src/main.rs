@@ -4,11 +4,12 @@ use dotenvy;
 use std::error::Error;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
+mod adapters;
 mod app;
+mod application;
 mod config;
 mod db;
 mod domain;
-mod router;
 
 #[tokio::main]
 

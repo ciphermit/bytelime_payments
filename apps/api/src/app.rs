@@ -7,8 +7,9 @@ use tracing::info;
 use crate::{
     config::AppConfig,
     db::{self},
-    router::create_router,
 };
+
+use crate::adapters::http;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -49,7 +50,7 @@ impl App {
             config: self.config,
         });
 
-        let router = create_router(app_state);
+        let router = http::create_router(app_state);
 
         info!("Running on http://{}:{} (env: {:?})", &addr.0, &addr.1, env);
         axum::serve(listener, router).await?;

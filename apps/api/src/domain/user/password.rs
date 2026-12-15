@@ -12,6 +12,7 @@ pub enum PasswordError {
     TooLong,
 }
 
+#[derive(Debug)]
 pub struct Password(SecretString);
 
 impl Password {
