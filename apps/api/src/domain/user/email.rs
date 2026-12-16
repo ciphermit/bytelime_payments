@@ -1,6 +1,8 @@
 use std::fmt::Display;
 
-#[derive(Debug, thiserror::Error)]
+use serde::Serialize;
+
+#[derive(Serialize, Debug, thiserror::Error)]
 pub enum EmailError {
     #[error("Invalid email address")]
     InvalidFormat,

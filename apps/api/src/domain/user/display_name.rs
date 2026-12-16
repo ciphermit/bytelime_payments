@@ -1,7 +1,9 @@
+use serde::Serialize;
+
 const MIN_LENGTH: usize = 2;
 const MAX_LENGTH: usize = 64;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Serialize, Debug, thiserror::Error)]
 pub enum DisplayNameError {
     #[error("Name must be at least {} characters long", MIN_LENGTH)]
     TooShort,

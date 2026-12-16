@@ -3,7 +3,7 @@ use crate::domain::user::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum UserStatus {
+pub enum UserStatus {
     Active,
     Suspended,
     Blocked,

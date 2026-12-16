@@ -1,12 +1,10 @@
-use std::sync::Arc;
-
 use axum;
 use sqlx::PgPool;
 use tracing::info;
 
 use crate::{
-    config::AppConfig,
-    db::{self},
+    adapters::http::state::create_app_state, config::AppConfig,
+    infrastructure::persistence::postgres::pool::create_pool,
 };
 
 use crate::adapters::http;
@@ -25,14 +23,9 @@ pub struct App {
     db_pool: PgPool,
 }
 
-pub struct AppState {
-    pub config: AppConfig,
-    db_pool: PgPool,
-}
-
 impl App {
     pub async fn new(app_config: AppConfig) -> Result<Self, AppError> {
-        let db_pool = db::create_pool(&app_config.db).await?;
+        let db_pool = create_pool(&app_config.db).await?;
 
         Ok(Self {
             config: app_config,
@@ -45,11 +38,7 @@ impl App {
         let env = &self.config.environment.clone();
         let listener = tokio::net::TcpListener::bind(&addr).await?;
 
-        let app_state = Arc::new(AppState {
-            db_pool: self.db_pool,
-            config: self.config,
-        });
-
+        let app_state = create_app_state(self.db_pool);
         let router = http::create_router(app_state);
 
         info!("Running on http://{}:{} (env: {:?})", &addr.0, &addr.1, env);

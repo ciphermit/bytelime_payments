@@ -8,8 +8,8 @@ mod adapters;
 mod app;
 mod application;
 mod config;
-mod db;
 mod domain;
+mod infrastructure;
 
 #[tokio::main]
 
