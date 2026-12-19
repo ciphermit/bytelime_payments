@@ -1,6 +1,4 @@
-use crate::{
-    adapters::http::state::AppState, application::use_cases::register_user_uc::RegisterUserCommand,
-};
+use crate::{app::AppState, application::commands::register_user::RegisterUserCommand};
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};

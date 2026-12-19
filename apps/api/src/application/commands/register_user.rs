@@ -4,7 +4,10 @@ use secrecy::SecretString;
 use serde::Serialize;
 
 use crate::{
-    application::ports::{password_hasher::PasswordHasher, user_repository::UserRepository},
+    application::ports::{
+        password_hasher::PasswordHasher,
+        user_repository::{UserRepository, UserRepositoryError},
+    },
     domain::user::{
         display_name::{DisplayName, DisplayNameError},
         email::{Email, EmailError},
@@ -22,6 +25,9 @@ pub enum RegisterUserError {
 
     #[error(transparent)]
     InvalidDisplayName(#[from] DisplayNameError),
+
+    #[error(transparent)]
+    InvalidRequest(#[from] UserRepositoryError),
 }
 
 #[derive(Debug)]
@@ -49,6 +55,9 @@ impl RegisterUserUc {
         let password = Password::parse(command.password)?;
         let display_name = DisplayName::new(&command.display_name)?;
 
+        let user_exists = self.users.exists_by_email(&email).await?;
+
+        // код сохранения пользователя
         Ok(())
     }
 }

@@ -1,10 +1,13 @@
 use async_trait::async_trait;
+use serde::Serialize;
 
 use crate::domain::user::email::Email;
 
-#[derive(Debug, thiserror::Error)]
-
-pub enum UserRepositoryError {}
+#[derive(Debug, Serialize, thiserror::Error)]
+pub enum UserRepositoryError {
+    #[error("User repository request failed")]
+    RequestFailed,
+}
 
 #[async_trait]
 pub trait UserRepository: Send + Sync {

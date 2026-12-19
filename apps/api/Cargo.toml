@@ -4,16 +4,17 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-axum = {version = "0.8.9"}
-tokio = {version = "1.54.1", features = ["full"]}
-serde = {version = "1.0.230", features = ["derive"]}
-serde_json = {version = "1.0.157"}
-thiserror = {version = "2.0.21"}
-sqlx = {version = "0.9.1", features = ["postgres", "runtime-tokio", "tls-rustls-ring",]}
-dotenvy = {version = "0.15.7"}
-secrecy = {version = "0.10.3", features = ["serde"]}
-envy = {version = "0.4.2"}
-tracing = {version = "0.1.44"}
-tracing-subscriber = {version = "0.3.23", features = ["env-filter"]}
-uuid = {version = "1.29.3", features = ["v7"]}
-async-trait = {version = "0.1.92"}
+axum = {workspace = true}
+tokio = {workspace = true}
+serde = {workspace = true}
+serde_json = {workspace = true}
+thiserror = {workspace = true}
+sqlx = {workspace = true}
+dotenvy = {workspace = true}
+secrecy = {workspace = true}
+envy = {workspace = true}
+tracing = {workspace = true}
+tracing-subscriber = {workspace = true}
+uuid = {workspace = true}
+async-trait ={workspace = true}
+time = {workspace = true}
