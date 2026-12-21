@@ -1,10 +1,4 @@
-pub mod display_name;
-pub mod email;
-pub mod password;
-pub mod password_hash;
-pub mod user_id;
-
-use crate::domain::user::{
+use crate::vo::identity::{
     display_name::DisplayName, password_hash::PasswordHash, user_id::UserId,
 };
 
@@ -13,6 +7,22 @@ pub enum UserStatus {
     Active,
     Suspended,
     Blocked,
+}
+
+impl UserStatus {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Suspended => "suspended",
+            Self::Blocked => "blocked",
+        }
+    }
+}
+
+impl Default for UserStatus {
+    fn default() -> Self {
+        Self::Active
+    }
 }
 
 pub struct User {

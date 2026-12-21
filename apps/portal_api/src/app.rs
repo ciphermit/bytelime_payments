@@ -1,7 +1,7 @@
-use bytelime_payments_core::{db, use_cases::identity::register_user};
+use bytelime_payments_core::{db, use_cases::identity::register_user::RegisterUserUc};
 use tracing::info;
 
-use crate::{config::AppConfig, presentation::http};
+use crate::{config::AppConfig, presentation};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -14,7 +14,7 @@ pub enum AppError {
 
 #[derive(Clone)]
 pub struct AppState {
-    pub register_user: register_user::RegisterUserUc,
+    pub register_user_uc: RegisterUserUc,
 }
 
 pub struct App {
@@ -24,17 +24,19 @@ pub struct App {
 
 impl App {
     pub async fn new(config: AppConfig) -> Result<Self, AppError> {
-        let pool = db::connect(&config.db).await?;
+        let pool = db::pool::create_pool(&config.db).await?;
+
         let state = AppState {
-            register_user: register_user::RegisterUserUc,
+            register_user_uc: RegisterUserUc::new(pool.clone()),
         };
+
         Ok(Self { config, state })
     }
 
     pub async fn run(self) -> Result<(), AppError> {
         let addr = (self.config.server.host, self.config.server.port);
         let listener = tokio::net::TcpListener::bind(addr).await?;
-        let router = http::create_router(self.state);
+        let router = presentation::http::create_router(self.state);
 
         info!(
             "Running on http://{}:{} (env: {:?})",

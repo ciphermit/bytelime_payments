@@ -1,9 +1,9 @@
-use crate::{app::AppState, application::commands::register_user::RegisterUserCommand};
+use crate::app::AppState;
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
+use bytelime_payments_core::use_cases::identity::register_user::RegisterUserCommand;
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::sync::Arc;
 
 #[derive(Deserialize, Debug)]
 pub struct RegisterUserPayload {
@@ -18,7 +18,7 @@ pub struct RegisterUserResponse {
 }
 
 pub async fn register_user(
-    State(app_state): State<Arc<AppState>>,
+    State(app_state): State<AppState>,
     Json(payload): Json<RegisterUserPayload>,
 ) -> impl IntoResponse {
     let uc = &app_state.register_user_uc;

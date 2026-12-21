@@ -1,5 +1,5 @@
 [jobs.run]
-command = ["cargo", "run", "-p", "bytelime_payments_api"]
+command = ["cargo", "run", "-p", "bytelime-portal-api"]
 need_stdout = true
 on_change_strategy = "kill_then_restart"
 background = false

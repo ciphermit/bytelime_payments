@@ -1,13 +1,14 @@
 mod handlers;
 
-use axum::{Router, routing::any};
-use std::sync::Arc;
+use crate::{app::AppState, presentation::http::handlers::register_user};
+use axum::{
+    Router,
+    routing::{any, post},
+};
 
-use crate::{app::AppState, presentation::http::portal::portal_router};
-
-pub fn create_router(state: Arc<AppState>) -> Router {
+pub fn create_router(state: AppState) -> Router {
     Router::new()
-        .nest("/api/portal", portal_router(state.clone()))
+        .route("/auth/register", post(register_user::register_user))
         .fallback(any(|| async { "Resource not found" }))
         .with_state(state)
 }

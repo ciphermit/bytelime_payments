@@ -5,10 +5,7 @@ use std::error::Error;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 mod app;
-mod application;
 mod config;
-mod domain;
-mod infrastructure;
 mod presentation;
 
 #[tokio::main]

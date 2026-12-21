@@ -27,4 +27,8 @@ impl DisplayName {
 
         Ok(Self(value.into()))
     }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
