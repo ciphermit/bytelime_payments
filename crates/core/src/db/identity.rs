@@ -21,25 +21,28 @@ pub async fn create_user(
     display_name: DisplayName,
     password_hash: PasswordHash,
 ) -> Result<PgQueryResult, sqlx::Error> {
-    let display_name_val = display_name.as_str();
-    let status_val = UserStatus::default().as_str();
-    let email_val = email.value();
-    let normalized_email_val = email.normalized_value();
-    let is_primary_val = true;
-    let _ = password_hash.expose_secret();
-
-    let test_variable = 123;
-
-    // Попробуй здесь:
     sqlx::query!(
-        r#"WITH new_user AS (
-                INSERT INTO users (display_name, status) VALUES ($1, $2) RETURNING id AS user_id
-            ) INSERT INTO user_emails (user_id, email, normalized_email, is_primary) SELECT user_id, $3, $4, $5 FROM new_user;
+        r#"
+            WITH new_user AS (
+                INSERT INTO users (display_name, status)
+                VALUES ($1, $2)
+                RETURNING id AS user_id
+            ),
+            user_email AS (
+                INSERT INTO user_emails (user_id, email, normalized_email, is_primary)
+                SELECT user_id, $3, $4, $5
+                FROM new_user RETURNING user_id
+            )
+            INSERT INTO password_credentials (user_id, password_hash)
+            SELECT user_id, $6
+            FROM new_user
+            ;
         "#,
-        display_name_val,
-        status_val,
-        email_val,
-        normalized_email_val,
-        is_primary_val
+        display_name.as_str(),
+        UserStatus::default().as_str(),
+        email.value(),
+        email.normalized_value(),
+        false,
+        password_hash.expose_secret()
     ).execute(ex).await
 }

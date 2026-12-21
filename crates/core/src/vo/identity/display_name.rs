@@ -17,6 +17,8 @@ pub struct DisplayName(String);
 
 impl DisplayName {
     pub fn new(value: &str) -> Result<Self, DisplayNameError> {
+        let value = value.trim();
+        
         if value.chars().count() > MAX_LENGTH {
             return Err(DisplayNameError::TooLong);
         }

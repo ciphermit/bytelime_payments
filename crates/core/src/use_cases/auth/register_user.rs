@@ -7,9 +7,9 @@ use crate::{
         display_name::{DisplayName, DisplayNameError},
         email::{Email, EmailError},
         password::{Password, PasswordError},
-        password_hash::PasswordHash,
     },
 };
+use crate::security::password::{PasswordHasher, PasswordHashingError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum RegisterUserError {
@@ -22,8 +22,14 @@ pub enum RegisterUserError {
     #[error(transparent)]
     InvalidDisplayName(#[from] DisplayNameError),
 
+    #[error("Email already exists")]
+    EmailAlreadyExists,
+
     #[error(transparent)]
-    UnexpectedError(#[from] sqlx::Error),
+    Database(#[from] sqlx::Error),
+
+    #[error(transparent)]
+    HashingError(#[from] PasswordHashingError)
 }
 
 #[derive(Debug)]
@@ -50,18 +56,13 @@ impl RegisterUserUc {
 
         let already_exists = email_exists(&self.pool, &email).await?;
 
-        if !already_exists {}
+        if already_exists {
+            return Err(RegisterUserError::EmailAlreadyExists);
+        }
 
-        let password_hash = PasswordHash::from_password(password);
+        let password_hash = PasswordHasher::hash(&password).await?;
 
-        let _ = create_user(&self.pool, email, display_name, password_hash).await?;
-
-        /*
-           1) Check if email already exists in the database
-           2) Chech if user with related email exists in the database
-           3) Create user_email record
-           4) Create user_record
-        */
+        create_user(&self.pool, email, display_name, password_hash).await?;
 
         Ok(())
     }

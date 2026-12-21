@@ -1,4 +1,4 @@
-use bytelime_payments_core::{db, use_cases::identity::register_user::RegisterUserUc};
+use bytelime_payments_core::{db, use_cases::auth::register_user::RegisterUserUc};
 use tracing::info;
 
 use crate::{config::AppConfig, presentation};

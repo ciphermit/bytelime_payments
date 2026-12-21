@@ -17,7 +17,10 @@ pub struct Email {
 impl Email {
     pub fn parse(raw: &str) -> Result<Self, EmailError> {
         raw.split_once('@').ok_or(EmailError::InvalidFormat)?;
-
+        
+        #[cfg(not(debug_assertions))]
+        compile_error!("Incomplete email validation: not safe for production");
+        
         Ok(Email {
             value: String::from(raw),
             normalized_value: String::from(raw.to_lowercase()),
