@@ -1,29 +1,7 @@
 use crate::vo::identity::{
     display_name::DisplayName, password_hash::PasswordHash, user_id::UserId,
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UserStatus {
-    Active,
-    Suspended,
-    Blocked,
-}
-
-impl UserStatus {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Active => "active",
-            Self::Suspended => "suspended",
-            Self::Blocked => "blocked",
-        }
-    }
-}
-
-impl Default for UserStatus {
-    fn default() -> Self {
-        Self::Active
-    }
-}
+use crate::vo::identity::user_status::UserStatus;
 
 pub struct User {
     id: UserId,

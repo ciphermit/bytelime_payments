@@ -12,3 +12,10 @@ impl UserId {
         self.0
     }
 }
+
+
+impl From<Uuid> for UserId {
+    fn from(value: Uuid) -> Self {
+        Self(value)
+    }
+}

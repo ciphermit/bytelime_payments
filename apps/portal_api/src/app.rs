@@ -1,6 +1,6 @@
 use bytelime_payments_core::{db, use_cases::auth::register_user::RegisterUserUc};
 use tracing::info;
-
+use bytelime_payments_core::use_cases::auth::login_with_password::LoginWithPasswordUc;
 use crate::{config::AppConfig, presentation};
 
 #[derive(Debug, thiserror::Error)]
@@ -15,6 +15,7 @@ pub enum AppError {
 #[derive(Clone)]
 pub struct AppState {
     pub register_user_uc: RegisterUserUc,
+    pub login_with_password_uc: LoginWithPasswordUc
 }
 
 pub struct App {
@@ -28,6 +29,7 @@ impl App {
 
         let state = AppState {
             register_user_uc: RegisterUserUc::new(pool.clone()),
+            login_with_password_uc: LoginWithPasswordUc::new(pool.clone()),
         };
 
         Ok(Self { config, state })

@@ -11,3 +11,4 @@ impl PasswordHash {
         self.0.expose_secret()
     }
 }
+

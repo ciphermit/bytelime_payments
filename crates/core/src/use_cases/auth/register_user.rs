@@ -2,13 +2,14 @@ use secrecy::SecretString;
 use sqlx::PgPool;
 
 use crate::{
-    db::identity::{create_user, email_exists},
     vo::identity::{
         display_name::{DisplayName, DisplayNameError},
         email::{Email, EmailError},
         password::{Password, PasswordError},
     },
 };
+use crate::db::identity::create_user::create_user;
+use crate::db::identity::email_exists::email_exists;
 use crate::security::password::{PasswordHasher, PasswordHashingError};
 
 #[derive(Debug, thiserror::Error)]
