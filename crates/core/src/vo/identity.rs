@@ -4,3 +4,6 @@ pub mod password;
 pub mod password_hash;
 pub mod user_id;
 pub mod user_status;
+pub mod user_agent;
+pub mod auth_method;
+pub mod mfa_method;

@@ -10,7 +10,7 @@ use crate::{
 };
 use crate::db::identity::create_user::create_user;
 use crate::db::identity::email_exists::email_exists;
-use crate::security::password::{PasswordHasher, PasswordHashingError};
+use crate::security::password_hashing::{hash_password, PasswordHashingError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum RegisterUserError {
@@ -61,7 +61,7 @@ impl RegisterUserUc {
             return Err(RegisterUserError::EmailAlreadyExists);
         }
 
-        let password_hash = PasswordHasher::hash(&password).await?;
+        let password_hash = hash_password(&password).await?;
 
         create_user(&self.pool, email, display_name, password_hash).await?;
 

@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub enum ConfigError {
     #[error(transparent)]
     Env(#[from] envy::Error),
+    
     #[error("invalid config: {0}")]
     Invalid(String),
 }

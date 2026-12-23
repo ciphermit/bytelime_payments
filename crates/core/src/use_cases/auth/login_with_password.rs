@@ -1,7 +1,7 @@
 use secrecy::SecretString;
 use sqlx::PgPool;
 use crate::db::identity::find_user_for_password_login::find_user_for_password_login;
-use crate::security::password::{PasswordHasher, PasswordHashingError};
+use crate::security::password_hashing::{verify_password, PasswordHashingError};
 use crate::vo::identity::email::{Email, EmailError};
 use crate::vo::identity::password::{Password, PasswordError};
 
@@ -52,7 +52,7 @@ impl LoginWithPasswordUc {
             .await?
             .ok_or(LoginWithPasswordError::NotFound)?;
 
-        let is_correct_password = PasswordHasher::verify(
+        let is_correct_password = verify_password(
             &password,
             &existing_user.password_hash,
         ).await?;

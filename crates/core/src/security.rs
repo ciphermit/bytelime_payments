@@ -1,1 +1,1 @@
-pub mod password;
+pub mod password_hashing;
