@@ -2,3 +2,4 @@ target
 .env
 assets-structure.md
 .idea/
+.DS_Store

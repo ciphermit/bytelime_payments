@@ -1,3 +1,4 @@
+use std::net::SocketAddr;
 use bytelime_payments_core::{db, use_cases::auth::register_user::RegisterUserUc};
 use tracing::info;
 use bytelime_payments_core::use_cases::auth::login_with_password::LoginWithPasswordUc;
@@ -44,7 +45,7 @@ impl App {
             "Running on http://{}:{} (env: {:?})",
             addr.0, addr.1, self.config.environment
         );
-        axum::serve(listener, router).await?;
+        axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await?;
         Ok(())
     }
 }

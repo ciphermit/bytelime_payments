@@ -1,25 +1,11 @@
 use sqlx::PgExecutor;
+use sqlx::types::ipnetwork::IpNetwork;
 use crate::entities::session::session::Session;
 
 pub async fn create_user_session(
     ex: impl PgExecutor<'_>,
     session: Session
 ) -> Result<(), anyhow::Error>  {
-    /*
-        We need:
-        1) user_id
-        2) token_hash
-        9) expires_at
-        5) authenticated_at
-        3) primary_auth_method
-        6) mfa_verified_at
-        4) mfa_method
-
-        7) ip_address
-        8) user_agent
-    */
-
-
     let (mfa_method, mfa_verified_at) = session
         .mfa()
         .map(|m| (m.method().as_str(), m.verified_at()))
@@ -35,7 +21,8 @@ pub async fn create_user_session(
                 primary_auth_method,
                 mfa_verified_at,
                 mfa_method,
-
+                ip_address,
+                user_agent
             ) VALUES (
                 $1,
                 $2,
@@ -43,7 +30,9 @@ pub async fn create_user_session(
                 $4,
                 $5,
                 $6,
-                $7
+                $7,
+                $8,
+                $9
             );
         "#,
         session.user_id().as_uuid(),
@@ -52,7 +41,9 @@ pub async fn create_user_session(
         session.authenticated_at(),
         session.primary_auth_method().as_str(),
         mfa_verified_at,
-        mfa_method
+        mfa_method,
+        IpNetwork::from(*session.ip_address()),
+        session.user_agent().as_str()
     ).execute(ex).await?;
 
     Ok(())
