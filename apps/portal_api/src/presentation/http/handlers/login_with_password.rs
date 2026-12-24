@@ -1,5 +1,5 @@
 use crate::app::AppState;
-use crate::presentation::http::cookies::session_cookie;
+use crate::presentation::http::cookies::{pending_auth_cookie, session_cookie};
 use crate::presentation::http::extractors::user_agent::ExtractUserAgent;
 use axum::Json;
 use axum::extract::State;
@@ -8,9 +8,9 @@ use axum::response::{IntoResponse, Response};
 use axum_client_ip::ClientIp;
 use axum_extra::extract::cookie::CookieJar;
 use bytelime_payments_core::use_cases::auth::login_with_password::{
-    LoginWithPasswordCommand, LoginWithPasswordOutcome,
+    LoginWithPasswordCommand, LoginWithPasswordError, LoginWithPasswordOutcome,
 };
-use secrecy::SecretString;
+use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -42,7 +42,10 @@ pub async fn login_with_password(
                 user_id,
                 session_token,
             } => {
-                let cookie_jar = session_cookie::set(cookie_jar, session_token.encode());
+                let cookie_jar = session_cookie::set(
+                    cookie_jar,
+                    session_token.encode().expose_secret().to_string(),
+                );
 
                 (
                     StatusCode::OK,
@@ -53,19 +56,32 @@ pub async fn login_with_password(
                 )
                     .into_response()
             }
-            LoginWithPasswordOutcome::MfaRequired => (
-                StatusCode::OK,
-                Json(LoginWithPasswordResponse::from(outcome)),
+            LoginWithPasswordOutcome::MfaRequired { pending_auth_token } => {
+                let cookie_jar = pending_auth_cookie::set(
+                    cookie_jar,
+                    pending_auth_token.encode().expose_secret().to_string(),
+                );
+
+                (StatusCode::OK, Json(LoginWithPasswordResponse::MfaRequired)).into_response()
+            }
+        },
+        Err(err) => match err {
+            LoginWithPasswordError::NotFound | LoginWithPasswordError::IncorrectPassword => (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"error": "Incorrect password".to_string()})),
+            )
+                .into_response(),
+            LoginWithPasswordError::InvalidPassword(pass_err) => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(json!({"error": pass_err.to_string()})),
+            )
+                .into_response(),
+            other => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(json!({"error": "Unexpected Server Error".to_string()})),
             )
                 .into_response(),
         },
-        Err(err) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({
-                "error": err.to_string()
-            })),
-        )
-            .into_response(),
     }
 }
 
@@ -85,7 +101,7 @@ impl From<LoginWithPasswordOutcome> for LoginWithPasswordResponse {
             } => Self::Authenticate {
                 user_id: user_id.to_string(),
             },
-            LoginWithPasswordOutcome::MfaRequired => Self::MfaRequired,
+            LoginWithPasswordOutcome::MfaRequired { pending_auth_token } => Self::MfaRequired,
         }
     }
 }

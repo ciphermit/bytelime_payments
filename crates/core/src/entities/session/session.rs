@@ -6,7 +6,7 @@ use crate::vo::identity::mfa_method::MfaMethod;
 use crate::vo::identity::user_agent::UserAgent;
 use crate::vo::identity::user_id::UserId;
 use crate::vo::session::session_id::SessionId;
-use crate::vo::session::session_token_hash::SessionTokenHash;
+use crate::vo::session::session_token::SessionTokenHash;
 
 pub struct CompletedMfa {
     method: MfaMethod,
@@ -43,30 +43,32 @@ pub struct Session {
     revoked_at: Option<OffsetDateTime>,
 }
 
+pub struct NewSession {
+    pub id: SessionId,
+    pub user_id: UserId,
+    pub token_hash: SessionTokenHash,
+    pub ip_address: IpAddr,
+    pub user_agent: UserAgent,
+    pub expires_at: OffsetDateTime,
+    pub authenticated_at: OffsetDateTime,
+    pub primary_auth_method: AuthMethod,
+    pub mfa: Option<CompletedMfa>,
+}
+
 impl Session {
     pub const LIFETIME: Duration = Duration::days(14);
 
-    pub fn new(
-        id: SessionId,
-        user_id: UserId,
-        token_hash: SessionTokenHash,
-        ip_address: IpAddr,
-        user_agent: UserAgent,
-        expires_at: OffsetDateTime,
-        authenticated_at: OffsetDateTime,
-        primary_auth_method: AuthMethod,
-        mfa: Option<CompletedMfa>,
-    ) -> Self {
+    pub fn new(params: NewSession) -> Self {
         Self {
-            id,
-            user_id,
-            token_hash,
-            ip_address,
-            user_agent,
-            expires_at,
-            authenticated_at,
-            primary_auth_method,
-            mfa,
+            id: params.id,
+            user_id: params.user_id,
+            token_hash: params.token_hash,
+            ip_address: params.ip_address,
+            user_agent: params.user_agent,
+            expires_at: params.expires_at,
+            authenticated_at: params.authenticated_at,
+            primary_auth_method: params.primary_auth_method,
+            mfa: params.mfa,
             revoked_at: None,
         }
     }
