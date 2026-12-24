@@ -1,0 +1,20 @@
+use std::fmt::Display;
+use uuid::Uuid;
+
+pub struct PendingAuthenticationId(Uuid);
+
+impl PendingAuthenticationId {
+    pub fn new() -> Self {
+        Self(Uuid::now_v7())
+    }
+    
+    pub fn as_uuid(&self) -> &Uuid {
+        &self.0
+    }
+}
+
+impl Display for PendingAuthenticationId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}

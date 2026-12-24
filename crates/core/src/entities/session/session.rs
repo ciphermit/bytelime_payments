@@ -1,11 +1,11 @@
 use std::net::IpAddr;
 use time::{Duration, OffsetDateTime};
 
-use crate::vo::identity::user_id::UserId;
-use crate::vo::session::session_id::SessionId;
+use crate::vo::identity::auth_method::AuthMethod;
 use crate::vo::identity::mfa_method::MfaMethod;
 use crate::vo::identity::user_agent::UserAgent;
-use crate::vo::identity::auth_method::AuthMethod;
+use crate::vo::identity::user_id::UserId;
+use crate::vo::session::session_id::SessionId;
 use crate::vo::session::session_token_hash::SessionTokenHash;
 
 pub struct CompletedMfa {
@@ -15,7 +15,10 @@ pub struct CompletedMfa {
 
 impl CompletedMfa {
     pub fn new(method: MfaMethod, verified_at: OffsetDateTime) -> Self {
-        Self { method, verified_at }
+        Self {
+            method,
+            verified_at,
+        }
     }
 
     pub fn method(&self) -> &MfaMethod {
@@ -36,7 +39,8 @@ pub struct Session {
     expires_at: OffsetDateTime,
     authenticated_at: OffsetDateTime,
     primary_auth_method: AuthMethod,
-    mfa: Option<CompletedMfa>
+    mfa: Option<CompletedMfa>,
+    revoked_at: Option<OffsetDateTime>,
 }
 
 impl Session {
@@ -62,7 +66,8 @@ impl Session {
             expires_at,
             authenticated_at,
             primary_auth_method,
-            mfa
+            mfa,
+            revoked_at: None,
         }
     }
 
@@ -100,5 +105,9 @@ impl Session {
 
     pub fn mfa(&self) -> Option<&CompletedMfa> {
         self.mfa.as_ref()
+    }
+
+    pub fn revoked_at(&self) -> Option<&OffsetDateTime> {
+        self.revoked_at.as_ref()
     }
 }
