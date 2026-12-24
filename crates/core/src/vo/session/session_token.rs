@@ -10,6 +10,7 @@ pub enum SessionTokenError {
     GenerationFailed (#[from] getrandom::Error)
 }
 
+#[derive(Debug)]
 pub struct SessionToken(SecretBox<[u8; LEN_IN_BYTES]>);
 
 impl SessionToken {

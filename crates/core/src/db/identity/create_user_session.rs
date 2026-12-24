@@ -11,7 +11,7 @@ pub async fn create_user_session(
         .map(|m| (m.method().as_str(), m.verified_at()))
         .unzip();
 
-    let _ = sqlx::query!(
+    sqlx::query!(
         r#"
             INSERT INTO user_sessions (
                 user_id,

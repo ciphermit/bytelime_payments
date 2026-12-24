@@ -1,5 +1,5 @@
 use std::net::IpAddr;
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 
 use crate::vo::identity::user_id::UserId;
 use crate::vo::session::session_id::SessionId;
@@ -40,6 +40,8 @@ pub struct Session {
 }
 
 impl Session {
+    pub const LIFETIME: Duration = Duration::days(14);
+
     pub fn new(
         id: SessionId,
         user_id: UserId,

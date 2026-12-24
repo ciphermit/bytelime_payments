@@ -1,3 +1,4 @@
+use std::fmt::Display;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -17,5 +18,11 @@ impl UserId {
 impl From<Uuid> for UserId {
     fn from(value: Uuid) -> Self {
         Self(value)
+    }
+}
+
+impl Display for UserId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
     }
 }

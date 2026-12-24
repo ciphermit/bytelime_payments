@@ -1,12 +1,20 @@
 use std::net::IpAddr;
 use secrecy::SecretString;
 use sqlx::PgPool;
+use time::{Duration, OffsetDateTime};
+use crate::db::identity::create_user_session::create_user_session;
 use crate::db::identity::find_user_for_password_login::find_user_for_password_login;
 use crate::db::identity::user_has_mfa::user_has_mfa;
+use crate::entities::session::session::Session;
 use crate::security::password_hashing::{verify_password, PasswordHashingError};
+use crate::vo::identity::auth_method::AuthMethod;
 use crate::vo::identity::email::{Email, EmailError};
 use crate::vo::identity::password::{Password, PasswordError};
 use crate::vo::identity::user_agent::UserAgent;
+use crate::vo::identity::user_id::UserId;
+use crate::vo::session::session_id::SessionId;
+use crate::vo::session::session_token::{SessionToken, SessionTokenError};
+
 
 pub struct LoginWithPasswordCommand {
     pub email: String,
@@ -42,6 +50,9 @@ pub enum LoginWithPasswordError {
 
     #[error(transparent)]
     HashingError(#[from] PasswordHashingError),
+
+    #[error(transparent)]
+    SessionTokenError(#[from] SessionTokenError),
 }
 
 impl LoginWithPasswordUc {
@@ -51,7 +62,7 @@ impl LoginWithPasswordUc {
         }
     }
 
-    pub async fn execute(&self, command: LoginWithPasswordCommand) -> Result<(), LoginWithPasswordError>{
+    pub async fn execute(&self, command: LoginWithPasswordCommand) -> Result<LoginWithPasswordOutcome, LoginWithPasswordError>{
         let email = Email::parse(&command.email)?;
         let password = Password::parse(command.password)?;
 
@@ -70,11 +81,40 @@ impl LoginWithPasswordUc {
 
         let has_mfa = user_has_mfa(&self.pool, &existing_user.user_id).await?;
 
-        /*
-            1) If user does not have mfa we return required_action: "authenticate"
-        */
 
-        Ok(())
+        if !has_mfa {
+            let session_token = SessionToken::generate()?;
+            let now = OffsetDateTime::now_utc();
+
+            let session = Session::new(
+                SessionId::new(),
+                existing_user.user_id,
+                session_token.hash(),
+                command.ip_address,
+                command.user_agent,
+                now + Duration::days(Session::LIFETIME.whole_days()),
+                now,
+                AuthMethod::Password,
+                None
+            );
+            
+            create_user_session(&self.pool, session).await?;
+            
+            return Ok(LoginWithPasswordOutcome::Authenticate {
+                session_token,
+                user_id: existing_user.user_id
+            });
+        };
+
+        Ok(LoginWithPasswordOutcome::MfaRequired)
     }
 }
 
+#[derive(Debug)]
+pub enum LoginWithPasswordOutcome {
+    Authenticate {
+        user_id: UserId,
+        session_token: SessionToken,
+    },
+    MfaRequired
+}
