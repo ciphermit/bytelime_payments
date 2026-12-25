@@ -1,14 +1,17 @@
-use std::str::FromStr;
 use anyhow::anyhow;
+use serde::Serialize;
+use std::str::FromStr;
 
 #[derive(Debug, thiserror::Error)]
 pub enum MfaMethodError {
     #[error("Unknow MFA method: {0}")]
-    UnknownMethod(String)
+    UnknownMethod(String),
 }
 
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
 pub enum MfaMethod {
-    Totp
+    Totp,
 }
 
 impl MfaMethod {
@@ -25,7 +28,7 @@ impl FromStr for MfaMethod {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "totp" => Ok(MfaMethod::Totp),
-            _ => Err(anyhow!(MfaMethodError::UnknownMethod(s.to_string())))
+            _ => Err(anyhow!(MfaMethodError::UnknownMethod(s.to_string()))),
         }
     }
 }

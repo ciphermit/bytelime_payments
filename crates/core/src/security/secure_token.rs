@@ -19,7 +19,7 @@ pub struct Token<K> {
 impl<K> Token<K> {
     pub fn generate() -> Result<Self, TokenError> {
         let mut bytes = Box::new([0; LEN_IN_BYTES]);
-        let _ = getrandom::fill(bytes.as_mut_slice())?;
+        getrandom::fill(bytes.as_mut_slice())?;
         Ok(Self::from_boxed(bytes))
     }
 

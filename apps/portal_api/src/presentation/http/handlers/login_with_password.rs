@@ -38,10 +38,7 @@ pub async fn login_with_password(
 
     match uc.execute(command).await {
         Ok(outcome) => match outcome {
-            LoginWithPasswordOutcome::Authenticate {
-                user_id,
-                session_token,
-            } => {
+            LoginWithPasswordOutcome::Authenticate { session_token } => {
                 let cookie_jar = session_cookie::set(
                     cookie_jar,
                     session_token.encode().expose_secret().to_string(),
@@ -50,9 +47,7 @@ pub async fn login_with_password(
                 (
                     StatusCode::OK,
                     cookie_jar,
-                    Json(LoginWithPasswordResponse::Authenticate {
-                        user_id: user_id.to_string(),
-                    }),
+                    Json(LoginWithPasswordResponse::Authenticate),
                 )
                     .into_response()
             }
@@ -62,7 +57,12 @@ pub async fn login_with_password(
                     pending_auth_token.encode().expose_secret().to_string(),
                 );
 
-                (StatusCode::OK, Json(LoginWithPasswordResponse::MfaRequired)).into_response()
+                (
+                    StatusCode::OK,
+                    cookie_jar,
+                    Json(LoginWithPasswordResponse::MfaRequired),
+                )
+                    .into_response()
             }
         },
         Err(err) => match err {
@@ -71,13 +71,18 @@ pub async fn login_with_password(
                 Json(json!({"error": "Incorrect password".to_string()})),
             )
                 .into_response(),
+            LoginWithPasswordError::UserBlocked => (
+                StatusCode::FORBIDDEN,
+                Json(json!({"error": "Account has been blocked".to_string()})),
+            )
+                .into_response(),
             LoginWithPasswordError::InvalidPassword(pass_err) => (
                 StatusCode::UNPROCESSABLE_ENTITY,
                 Json(json!({"error": pass_err.to_string()})),
             )
                 .into_response(),
-            other => (
-                StatusCode::UNPROCESSABLE_ENTITY,
+            _other => (
+                StatusCode::INTERNAL_SERVER_ERROR,
                 Json(json!({"error": "Unexpected Server Error".to_string()})),
             )
                 .into_response(),
@@ -88,19 +93,14 @@ pub async fn login_with_password(
 #[derive(Serialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 pub enum LoginWithPasswordResponse {
-    Authenticate { user_id: String },
+    Authenticate,
     MfaRequired,
 }
 
 impl From<LoginWithPasswordOutcome> for LoginWithPasswordResponse {
     fn from(outcome: LoginWithPasswordOutcome) -> Self {
         match outcome {
-            LoginWithPasswordOutcome::Authenticate {
-                user_id,
-                session_token,
-            } => Self::Authenticate {
-                user_id: user_id.to_string(),
-            },
+            LoginWithPasswordOutcome::Authenticate { session_token } => Self::Authenticate,
             LoginWithPasswordOutcome::MfaRequired { pending_auth_token } => Self::MfaRequired,
         }
     }

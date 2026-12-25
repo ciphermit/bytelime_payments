@@ -1,3 +1,5 @@
+env.CARGO_TARGET_DIR = "target/bacon"
+
 [jobs.run]
 command = ["cargo", "run", "-p", "bytelime-portal-api"]
 need_stdout = true

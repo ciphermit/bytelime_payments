@@ -1,11 +1,14 @@
+use serde::Serialize;
 use std::str::FromStr;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AuthMethodError {
     #[error("Unknown authentication method: {0}")]
-    UnknownMethod(String)
+    UnknownMethod(String),
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AuthMethod {
     Password,
 }
@@ -18,15 +21,13 @@ impl AuthMethod {
     }
 }
 
-
 impl FromStr for AuthMethod {
     type Err = AuthMethodError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "password" => Ok(Self::Password),
-            _ => Err(AuthMethodError::UnknownMethod(value.to_string()))
+            _ => Err(AuthMethodError::UnknownMethod(value.to_string())),
         }
     }
-
 }

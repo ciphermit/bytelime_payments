@@ -1,0 +1,76 @@
+use crate::vo::identity::auth_method::AuthMethod;
+use crate::vo::identity::mfa_method::MfaMethod;
+use crate::vo::session::pending_authentication_id::PendingAuthenticationId;
+use crate::vo::session::session_id::SessionId;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoginFailureReason {
+    IncorrectPassword,
+    UserNotFound,
+}
+
+#[derive(Serialize)]
+pub struct MfaContext {
+    pub method: MfaMethod,
+    pub pending_authentication_id: PendingAuthenticationId,
+}
+
+pub enum SecurityEvent {
+    LoginFailed {
+        primary_auth_method: AuthMethod,
+        reason: LoginFailureReason,
+    },
+    LoginSucceeded {
+        session_id: SessionId,
+        primary_auth_method: AuthMethod,
+        mfa: Option<MfaContext>,
+    },
+    MfaChallengeIssued {
+        pending_authentication_id: PendingAuthenticationId,
+        primary_auth_method: AuthMethod,
+        allowed_mfa_methods: Vec<MfaMethod>,
+    },
+}
+
+impl SecurityEvent {
+    pub fn event_type(&self) -> &'static str {
+        match self {
+            Self::LoginFailed { .. } => "login_failed",
+            Self::LoginSucceeded { .. } => "login_succeeded",
+            Self::MfaChallengeIssued { .. } => "mfa_challenge_issued",
+        }
+    }
+
+    pub fn metadata(&self) -> Value {
+        match self {
+            Self::LoginFailed {
+                primary_auth_method,
+                reason,
+            } => json!({
+                "primary_auth_method": primary_auth_method,
+                "reason": reason,
+            }),
+            Self::LoginSucceeded {
+                session_id,
+                primary_auth_method,
+                mfa,
+            } => json!({
+                "session_id": session_id,
+                "primary_auth_method": primary_auth_method,
+                "mfa": mfa,
+            }),
+            Self::MfaChallengeIssued {
+                pending_authentication_id,
+                primary_auth_method,
+                allowed_mfa_methods,
+            } => json!({
+                "pending_authentication_id": pending_authentication_id,
+                "primary_auth_method": primary_auth_method,
+                "allowed_mfa_methods": allowed_mfa_methods,
+            }),
+        }
+    }
+}

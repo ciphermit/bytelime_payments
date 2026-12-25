@@ -20,11 +20,11 @@ impl AuthCookie {
         )
     }
 
-    pub fn get<'a>(&self, jar: &'a CookieJar) -> Option<&'a str> {
+    pub fn _get<'a>(&self, jar: &'a CookieJar) -> Option<&'a str> {
         jar.get(self.name).map(|c| c.value())
     }
 
-    pub fn remove(&self, jar: CookieJar) -> CookieJar {
+    pub fn _remove(&self, jar: CookieJar) -> CookieJar {
         jar.remove(Cookie::build(self.name).path(Self::PATH))
     }
 }

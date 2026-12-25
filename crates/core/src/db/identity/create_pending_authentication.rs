@@ -4,11 +4,12 @@ use sqlx::types::ipnetwork::IpNetwork;
 
 pub async fn create_pending_authentication(
     ex: impl PgExecutor<'_>,
-    pending_authentication: PendingAuthentication,
+    pending_authentication: &PendingAuthentication,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
         r#"
         INSERT INTO pending_authentications (
+            id,
             user_id,
             token_hash,
             primary_auth_method,
@@ -23,9 +24,11 @@ pub async fn create_pending_authentication(
             $4,
             $5,
             $6,
-            $7
+            $7,
+            $8
          );
     "#,
+        pending_authentication.id().as_uuid(),
         pending_authentication.user_id().as_uuid(),
         pending_authentication.token_hash().as_bytes(),
         pending_authentication.primary_auth_method().as_str(),

@@ -1,6 +1,7 @@
+use serde::Serialize;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SessionId(Uuid);
 
 impl SessionId {
@@ -12,7 +13,6 @@ impl SessionId {
         self.0
     }
 }
-
 
 impl From<Uuid> for SessionId {
     fn from(value: Uuid) -> Self {

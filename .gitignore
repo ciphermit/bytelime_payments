@@ -3,3 +3,4 @@ target
 assets-structure.md
 .idea/
 .DS_Store
+.sqlx/
