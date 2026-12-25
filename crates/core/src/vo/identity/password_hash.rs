@@ -3,7 +3,7 @@ use secrecy::{ExposeSecret, SecretString};
 pub struct PasswordHash(SecretString);
 
 impl PasswordHash {
-    pub(crate) fn from_encoded(value: String) -> Self {
+    pub fn from_encoded(value: String) -> Self {
         Self(SecretString::from(value))
     }
 
@@ -11,4 +11,3 @@ impl PasswordHash {
         self.0.expose_secret()
     }
 }
-
