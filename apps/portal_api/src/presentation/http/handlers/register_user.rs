@@ -67,10 +67,10 @@ pub async fn register_user(
                 RegisterUserError::InvalidEmail(e) => {
                     (StatusCode::UNPROCESSABLE_ENTITY, e.to_string())
                 }
-                _other => (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Unexpected error".to_string(),
-                ),
+                err => {
+                    tracing::error!(?err, "registration failed");
+                    (StatusCode::INTERNAL_SERVER_ERROR, "Unexpected error".to_string(),)
+                },
             };
 
             (status, cookie_jar, Json(json!({ "error": message })))

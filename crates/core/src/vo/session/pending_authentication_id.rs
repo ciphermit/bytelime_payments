@@ -10,8 +10,8 @@ impl PendingAuthenticationId {
         Self(Uuid::now_v7())
     }
 
-    pub fn as_uuid(&self) -> &Uuid {
-        &self.0
+    pub fn as_uuid(&self) -> Uuid {
+        self.0
     }
 }
 

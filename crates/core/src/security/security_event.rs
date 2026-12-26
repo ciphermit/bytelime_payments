@@ -33,6 +33,9 @@ pub enum SecurityEvent {
         primary_auth_method: AuthMethod,
         allowed_mfa_methods: Vec<MfaMethod>,
     },
+    Logout {
+        session_id: SessionId,
+    }
 }
 
 impl SecurityEvent {
@@ -41,6 +44,7 @@ impl SecurityEvent {
             Self::LoginFailed { .. } => "login_failed",
             Self::LoginSucceeded { .. } => "login_succeeded",
             Self::MfaChallengeIssued { .. } => "mfa_challenge_issued",
+            Self::Logout { .. } => "logout",
         }
     }
 
@@ -71,6 +75,11 @@ impl SecurityEvent {
                 "primary_auth_method": primary_auth_method,
                 "allowed_mfa_methods": allowed_mfa_methods,
             }),
+            Self::Logout { 
+                session_id,
+            } => json!({
+                "session_id": session_id,
+            })
         }
     }
 }

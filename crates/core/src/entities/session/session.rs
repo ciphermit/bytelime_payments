@@ -1,16 +1,27 @@
-use std::net::IpAddr;
-use time::{Duration, OffsetDateTime};
-
 use crate::vo::identity::auth_method::AuthMethod;
 use crate::vo::identity::mfa_method::MfaMethod;
 use crate::vo::identity::user_agent::UserAgent;
 use crate::vo::identity::user_id::UserId;
 use crate::vo::session::session_id::SessionId;
 use crate::vo::session::session_token::SessionTokenHash;
+use std::net::IpAddr;
+use time::{Duration, OffsetDateTime};
 
 pub struct CompletedMfa {
     method: MfaMethod,
     verified_at: OffsetDateTime,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum SessionError {
+    #[error("Session has expired")]
+    Expired,
+
+    #[error("Session is already revoked")]
+    AlreadyRevoked,
+
+    #[error("Inconsistent session state MFA state for session {0}")]
+    InconsistentMfa(String),
 }
 
 impl CompletedMfa {
@@ -21,8 +32,8 @@ impl CompletedMfa {
         }
     }
 
-    pub fn method(&self) -> &MfaMethod {
-        &self.method
+    pub fn method(&self) -> MfaMethod {
+        self.method
     }
 
     pub fn verified_at(&self) -> OffsetDateTime {
@@ -55,6 +66,19 @@ pub struct NewSession {
     pub mfa: Option<CompletedMfa>,
 }
 
+pub struct SessionSnapshot {
+    pub id: SessionId,
+    pub user_id: UserId,
+    pub token_hash: SessionTokenHash,
+    pub ip_address: IpAddr,
+    pub user_agent: UserAgent,
+    pub expires_at: OffsetDateTime,
+    pub authenticated_at: OffsetDateTime,
+    pub primary_auth_method: AuthMethod,
+    pub mfa: Option<CompletedMfa>,
+    pub revoked_at: Option<OffsetDateTime>,
+}
+
 impl Session {
     pub const LIFETIME: Duration = Duration::days(14);
 
@@ -73,20 +97,20 @@ impl Session {
         }
     }
 
-    pub fn id(&self) -> &SessionId {
-        &self.id
+    pub fn id(&self) -> SessionId {
+        self.id
     }
 
-    pub fn user_id(&self) -> &UserId {
-        &self.user_id
+    pub fn user_id(&self) -> UserId {
+        self.user_id
     }
 
     pub fn token_hash(&self) -> &SessionTokenHash {
         &self.token_hash
     }
 
-    pub fn ip_address(&self) -> &IpAddr {
-        &self.ip_address
+    pub fn ip_address(&self) -> IpAddr {
+        self.ip_address
     }
 
     pub fn user_agent(&self) -> &UserAgent {
@@ -97,19 +121,52 @@ impl Session {
         self.expires_at
     }
 
-    pub fn authenticated_at(&self) -> &OffsetDateTime {
-        &self.authenticated_at
+    pub fn authenticated_at(&self) -> OffsetDateTime {
+        self.authenticated_at
     }
 
-    pub fn primary_auth_method(&self) -> &AuthMethod {
-        &self.primary_auth_method
+    pub fn primary_auth_method(&self) -> AuthMethod {
+        self.primary_auth_method
     }
 
     pub fn mfa(&self) -> Option<&CompletedMfa> {
         self.mfa.as_ref()
     }
 
-    pub fn revoked_at(&self) -> Option<&OffsetDateTime> {
-        self.revoked_at.as_ref()
+    pub fn revoked_at(&self) -> Option<OffsetDateTime> {
+        self.revoked_at
+    }
+
+    pub fn revoke(&mut self) -> Result<(), SessionError> {
+        let now = OffsetDateTime::now_utc();
+
+        let is_expired = self.expires_at() <= now;
+        if is_expired {
+            return Err(SessionError::Expired);
+        }
+
+        let is_revoked = self.revoked_at.is_some();
+        if is_revoked {
+            return Err(SessionError::AlreadyRevoked);
+        }
+
+        self.revoked_at = Some(now);
+
+        Ok(())
+    }
+
+    pub fn restore(snapshot: SessionSnapshot) -> Self {
+        Self {
+            id: snapshot.id,
+            user_id: snapshot.user_id,
+            token_hash: snapshot.token_hash,
+            ip_address: snapshot.ip_address,
+            user_agent: snapshot.user_agent,
+            expires_at: snapshot.expires_at,
+            authenticated_at: snapshot.authenticated_at,
+            primary_auth_method: snapshot.primary_auth_method,
+            mfa: snapshot.mfa,
+            revoked_at: snapshot.revoked_at,
+        }
     }
 }

@@ -52,8 +52,8 @@ impl PendingAuthentication {
         }
     }
     
-    pub fn id(&self) -> &PendingAuthenticationId {
-        &self.id
+    pub fn id(&self) -> PendingAuthenticationId {
+        self.id
     }
     
     pub fn attempts(&self) -> u8 {
@@ -68,24 +68,24 @@ impl PendingAuthentication {
         self.revoked_at
     }
     
-    pub fn user_id(&self) -> &UserId {
-        &self.user_id
+    pub fn user_id(&self) -> UserId {
+        self.user_id
     }
     
-    pub fn primary_auth_method(&self) -> &AuthMethod {
-        &self.primary_auth_method
+    pub fn primary_auth_method(&self) -> AuthMethod {
+        self.primary_auth_method
     }
     
-    pub fn ip_address(&self) -> &IpAddr {
-        &self.ip_address
+    pub fn ip_address(&self) -> IpAddr {
+        self.ip_address
     }
     
     pub fn user_agent(&self) -> &UserAgent {
         &self.user_agent
     }
     
-    pub fn expires_at(&self) -> &OffsetDateTime {
-        &self.expires_at
+    pub fn expires_at(&self) -> OffsetDateTime {
+        self.expires_at
     }
     
     pub fn allowed_mfa_methods(&self) -> &[MfaMethod] {

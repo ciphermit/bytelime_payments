@@ -21,6 +21,7 @@ use crate::vo::session::session_token::SessionToken;
 use crate::db::identity::create_security_event::create_security_event;
 use crate::security::security_event::{LoginFailureReason, SecurityEvent};
 use crate::vo::identity::user_status::UserStatus;
+use anyhow::Context;
 use secrecy::SecretString;
 use sqlx::PgPool;
 use std::net::IpAddr;
@@ -50,19 +51,16 @@ pub enum LoginWithPasswordError {
     Internal(#[from] anyhow::Error),
 
     #[error(transparent)]
-    DatabaseError(#[from] sqlx::Error),
-
-    #[error(transparent)]
     InvalidEmail(#[from] EmailError),
 
     #[error(transparent)]
     InvalidPassword(#[from] PasswordError),
 
     #[error(transparent)]
-    HashingError(#[from] PasswordHashingError),
+    Hashing(#[from] PasswordHashingError),
 
     #[error(transparent)]
-    SessionTokenError(#[from] TokenError),
+    SessionToken(#[from] TokenError),
 
     #[error("Account has been blocked")]
     UserBlocked,
@@ -100,7 +98,7 @@ impl LoginWithPasswordUc {
         if !is_correct_password {
             create_security_event(
                 &self.pool,
-                Some(existing_user.user_id).as_ref(),
+                Some(existing_user.user_id),
                 command.ip_address,
                 &command.user_agent,
                 &SecurityEvent::LoginFailed {
@@ -118,7 +116,7 @@ impl LoginWithPasswordUc {
 
         let now = OffsetDateTime::now_utc();
         let allowed_mfa_methods =
-            find_active_user_authenticators(&self.pool, &existing_user.user_id).await?;
+            find_active_user_authenticators(&self.pool, existing_user.user_id).await?;
 
         if allowed_mfa_methods.is_empty() {
             let session_token = SessionToken::generate()?;
@@ -136,12 +134,16 @@ impl LoginWithPasswordUc {
                 mfa: None,
             });
 
-            let mut tx = self.pool.begin().await?;
+            let mut tx = self
+                .pool
+                .begin()
+                .await
+                .context("failed to start transaction")?;
 
             create_user_session(&mut *tx, &session).await?;
             create_security_event(
                 &mut *tx,
-                Some(existing_user.user_id).as_ref(),
+                Some(existing_user.user_id),
                 command.ip_address,
                 session.user_agent(),
                 &SecurityEvent::LoginSucceeded {
@@ -152,7 +154,7 @@ impl LoginWithPasswordUc {
             )
             .await?;
 
-            tx.commit().await?;
+            tx.commit().await.context("failed to commit transaction")?;
             return Ok(LoginWithPasswordOutcome::Authenticate { session_token });
         };
 
@@ -170,11 +172,15 @@ impl LoginWithPasswordUc {
             allowed_mfa_methods: allowed_mfa_methods.clone(),
         });
 
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .context("failed to start transaction")?;
         create_pending_authentication(&mut *tx, &pending_authentication).await?;
         create_security_event(
             &mut *tx,
-            Some(existing_user.user_id).as_ref(),
+            Some(existing_user.user_id),
             command.ip_address,
             pending_authentication.user_agent(),
             &SecurityEvent::MfaChallengeIssued {
@@ -184,7 +190,7 @@ impl LoginWithPasswordUc {
             },
         )
         .await?;
-        tx.commit().await?;
+        tx.commit().await.context("failed to commit transaction")?;
 
         Ok(LoginWithPasswordOutcome::MfaRequired { pending_auth_token })
     }

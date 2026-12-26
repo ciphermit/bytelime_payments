@@ -1,3 +1,4 @@
+use std::str::FromStr;
 use serde::Serialize;
 
 const MIN_LENGTH: usize = 2;
@@ -32,5 +33,13 @@ impl DisplayName {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl FromStr for DisplayName {
+    type Err = DisplayNameError;
+    
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::new(s)
     }
 }

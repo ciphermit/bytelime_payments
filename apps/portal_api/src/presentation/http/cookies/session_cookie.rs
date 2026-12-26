@@ -12,3 +12,11 @@ const COOKIE: AuthCookie = AuthCookie {
 pub fn set(jar: CookieJar, token: String) -> CookieJar {
     COOKIE.set(jar, token)
 }
+
+pub fn remove(jar: CookieJar) -> CookieJar {
+    COOKIE.remove(jar)
+}
+
+pub fn get(cookie_jar: &CookieJar) -> Option<&str> {
+    COOKIE.get(cookie_jar)
+}

@@ -14,7 +14,6 @@ impl UserId {
     }
 }
 
-
 impl From<Uuid> for UserId {
     fn from(value: Uuid) -> Self {
         Self(value)

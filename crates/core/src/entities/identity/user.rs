@@ -1,7 +1,7 @@
+use crate::vo::identity::user_status::UserStatus;
 use crate::vo::identity::{
     display_name::DisplayName, password_hash::PasswordHash, user_id::UserId,
 };
-use crate::vo::identity::user_status::UserStatus;
 
 pub struct User {
     id: UserId,
@@ -27,8 +27,8 @@ impl User {
 
     pub fn suspend(&self) {}
 
-    pub fn id(&self) -> &UserId {
-        &self.id
+    pub fn id(&self) -> UserId {
+        self.id
     }
 
     pub fn display_name(&self) -> &DisplayName {
@@ -39,7 +39,7 @@ impl User {
         &self.password_hash
     }
 
-    pub fn status(&self) -> &UserStatus {
-        &self.status
+    pub fn status(&self) -> UserStatus {
+        self.status
     }
 }

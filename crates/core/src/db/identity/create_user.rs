@@ -1,16 +1,17 @@
 use crate::vo::identity::user_id::UserId;
 use crate::vo::identity::user_status::UserStatus;
 use crate::vo::identity::{display_name::DisplayName, email::Email, password_hash::PasswordHash};
+use anyhow::Context;
 use sqlx::PgExecutor;
 use sqlx::postgres::PgQueryResult;
 
 pub async fn create_user(
     ex: impl PgExecutor<'_>,
-    user_id: &UserId,
+    user_id: UserId,
     email: &Email,
     display_name: &DisplayName,
     password_hash: &PasswordHash,
-) -> Result<PgQueryResult, sqlx::Error> {
+) -> Result<PgQueryResult, anyhow::Error> {
     sqlx::query!(
         r#"
             WITH new_user AS (
@@ -38,4 +39,5 @@ pub async fn create_user(
     )
     .execute(ex)
     .await
+    .context("failed to create user")
 }

@@ -1,6 +1,5 @@
 use crate::app::App;
 use crate::config::AppConfig;
-use dotenvy;
 use std::error::Error;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -14,7 +13,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     dotenvy::dotenv()?;
 
     tracing_subscriber::registry()
-        .with(EnvFilter::new("info"))
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
         .with(tracing_subscriber::fmt::layer())
         .init();
 

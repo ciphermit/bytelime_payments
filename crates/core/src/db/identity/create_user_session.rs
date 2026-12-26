@@ -45,7 +45,7 @@ pub async fn create_user_session(
         session.primary_auth_method().as_str(),
         mfa_verified_at,
         mfa_method,
-        IpNetwork::from(*session.ip_address()),
+        IpNetwork::from(session.ip_address()),
         session.user_agent().as_str()
     )
     .execute(ex)

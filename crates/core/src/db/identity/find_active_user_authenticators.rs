@@ -4,7 +4,7 @@ use sqlx::PgExecutor;
 
 pub async fn find_active_user_authenticators(
     ex: impl PgExecutor<'_>,
-    user_id: &UserId,
+    user_id: UserId,
 ) -> Result<Vec<MfaMethod>, anyhow::Error> {
     let kinds = sqlx::query_scalar!(
         r#"

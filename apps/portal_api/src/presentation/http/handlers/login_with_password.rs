@@ -14,7 +14,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize)]
 pub struct LoginWithPasswordPayload {
     pub email: String,
     pub password: SecretString,
@@ -66,6 +66,11 @@ pub async fn login_with_password(
             }
         },
         Err(err) => match err {
+            LoginWithPasswordError::InvalidEmail(email) => (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({"error": format!("Invalid email: {email}").to_string()})),
+            )
+                .into_response(),
             LoginWithPasswordError::NotFound | LoginWithPasswordError::IncorrectPassword => (
                 StatusCode::UNAUTHORIZED,
                 Json(json!({"error": "Incorrect password".to_string()})),
@@ -81,11 +86,14 @@ pub async fn login_with_password(
                 Json(json!({"error": pass_err.to_string()})),
             )
                 .into_response(),
-            _other => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"error": "Unexpected Server Error".to_string()})),
-            )
-                .into_response(),
+            err => {
+                tracing::error!(?err, "login failed");
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({"error": "Unexpected Server Error".to_string()})),
+                )
+                    .into_response()
+            }
         },
     }
 }

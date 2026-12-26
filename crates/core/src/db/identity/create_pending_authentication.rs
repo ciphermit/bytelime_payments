@@ -1,3 +1,4 @@
+use anyhow::Context;
 use crate::entities::session::pending_authentication::PendingAuthentication;
 use sqlx::PgExecutor;
 use sqlx::types::ipnetwork::IpNetwork;
@@ -5,7 +6,7 @@ use sqlx::types::ipnetwork::IpNetwork;
 pub async fn create_pending_authentication(
     ex: impl PgExecutor<'_>,
     pending_authentication: &PendingAuthentication,
-) -> Result<(), sqlx::Error> {
+) -> Result<(), anyhow::Error> {
     sqlx::query!(
         r#"
         INSERT INTO pending_authentications (
@@ -37,12 +38,12 @@ pub async fn create_pending_authentication(
             .iter()
             .map(|v| v.as_str().to_string())
             .collect::<Vec<String>>(),
-        IpNetwork::from(*pending_authentication.ip_address()),
+        IpNetwork::from(pending_authentication.ip_address()),
         pending_authentication.user_agent().as_str(),
         pending_authentication.expires_at(),
     )
     .execute(ex)
-    .await?;
+    .await.context("failed to create pending authentication")?;
 
     Ok(())
 }

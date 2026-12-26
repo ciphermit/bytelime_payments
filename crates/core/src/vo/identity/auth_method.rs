@@ -7,7 +7,7 @@ pub enum AuthMethodError {
     UnknownMethod(String),
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum AuthMethod {
     Password,

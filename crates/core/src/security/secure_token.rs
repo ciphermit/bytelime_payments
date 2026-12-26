@@ -9,6 +9,7 @@ pub enum TokenError {
 }
 
 const LEN_IN_BYTES: usize = 16;
+pub const HASH_LEN: usize = 32;
 
 #[derive(Debug)]
 pub struct Token<K> {
@@ -47,19 +48,19 @@ impl<K> Token<K> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TokenHash<K> {
-    bytes: [u8; 32],
+    bytes: [u8; HASH_LEN],
     _kind: PhantomData<K>,
 }
 
 impl<K> TokenHash<K> {
-    pub fn from_bytes(bytes: [u8; 32]) -> Self {
+    pub fn from_bytes(bytes: [u8; HASH_LEN]) -> Self {
         Self {
             bytes,
             _kind: PhantomData,
         }
     }
 
-    pub fn as_bytes(&self) -> &[u8; 32] {
+    pub fn as_bytes(&self) -> &[u8; HASH_LEN] {
         &self.bytes
     }
 }
