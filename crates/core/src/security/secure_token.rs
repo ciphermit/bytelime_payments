@@ -9,7 +9,7 @@ pub enum TokenError {
 }
 
 const LEN_IN_BYTES: usize = 16;
-pub const HASH_LEN: usize = 32;
+pub(crate) const HASH_LEN: usize = 32;
 
 #[derive(Debug)]
 pub struct Token<K> {
@@ -18,7 +18,7 @@ pub struct Token<K> {
 }
 
 impl<K> Token<K> {
-    pub fn generate() -> Result<Self, TokenError> {
+    pub(crate) fn generate() -> Result<Self, TokenError> {
         let mut bytes = Box::new([0; LEN_IN_BYTES]);
         getrandom::fill(bytes.as_mut_slice())?;
         Ok(Self::from_boxed(bytes))
@@ -53,14 +53,14 @@ pub struct TokenHash<K> {
 }
 
 impl<K> TokenHash<K> {
-    pub fn from_bytes(bytes: [u8; HASH_LEN]) -> Self {
+    pub(crate) fn from_bytes(bytes: [u8; HASH_LEN]) -> Self {
         Self {
             bytes,
             _kind: PhantomData,
         }
     }
 
-    pub fn as_bytes(&self) -> &[u8; HASH_LEN] {
+    pub(crate) fn as_bytes(&self) -> &[u8; HASH_LEN] {
         &self.bytes
     }
 }

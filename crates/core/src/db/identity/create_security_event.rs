@@ -5,7 +5,7 @@ use sqlx::PgExecutor;
 use sqlx::types::ipnetwork::IpNetwork;
 use std::net::IpAddr;
 
-pub async fn create_security_event(
+pub(crate) async fn create_security_event(
     ex: impl PgExecutor<'_>,
     user_id: Option<UserId>,
     ip_address: IpAddr,

@@ -2,7 +2,7 @@ use crate::entities::session::session::Session;
 use sqlx::PgExecutor;
 use sqlx::types::ipnetwork::IpNetwork;
 
-pub async fn create_user_session(
+pub(crate) async fn create_user_session(
     ex: impl PgExecutor<'_>,
     session: &Session,
 ) -> Result<(), anyhow::Error> {

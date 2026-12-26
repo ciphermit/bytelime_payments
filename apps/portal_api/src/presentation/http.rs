@@ -1,4 +1,4 @@
-pub mod cookies;
+mod cookies;
 mod extractors;
 mod handlers;
 

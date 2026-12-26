@@ -3,7 +3,7 @@ use crate::entities::session::pending_authentication::PendingAuthentication;
 use sqlx::PgExecutor;
 use sqlx::types::ipnetwork::IpNetwork;
 
-pub async fn create_pending_authentication(
+pub(crate) async fn create_pending_authentication(
     ex: impl PgExecutor<'_>,
     pending_authentication: &PendingAuthentication,
 ) -> Result<(), anyhow::Error> {

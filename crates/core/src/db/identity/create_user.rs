@@ -5,7 +5,7 @@ use anyhow::Context;
 use sqlx::PgExecutor;
 use sqlx::postgres::PgQueryResult;
 
-pub async fn create_user(
+pub(crate) async fn create_user(
     ex: impl PgExecutor<'_>,
     user_id: UserId,
     email: &Email,

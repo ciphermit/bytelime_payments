@@ -21,7 +21,7 @@ pub struct PendingAuthentication {
     token_hash: PendingAuthenticationTokenHash,
 }
 
-pub struct NewPendingAuthentication {
+pub(crate) struct NewPendingAuthentication {
     pub id: PendingAuthenticationId,
     pub user_id: UserId,
     pub primary_auth_method: AuthMethod,
@@ -36,7 +36,7 @@ impl PendingAuthentication {
     const MAX_ATTEMPTS: u8 = 5;
     pub const LIFETIME: Duration = Duration::minutes(10);
     
-    pub fn new(params: NewPendingAuthentication) -> Self {
+    pub(crate) fn new(params: NewPendingAuthentication) -> Self {
         Self {
             attempts: 0,
             consumed_at: None,
@@ -52,47 +52,47 @@ impl PendingAuthentication {
         }
     }
     
-    pub fn id(&self) -> PendingAuthenticationId {
+    pub(crate) fn id(&self) -> PendingAuthenticationId {
         self.id
     }
     
-    pub fn attempts(&self) -> u8 {
+    pub(crate) fn attempts(&self) -> u8 {
         self.attempts
     }
     
-    pub fn consumed_at(&self) -> Option<OffsetDateTime> {
+    pub(crate) fn consumed_at(&self) -> Option<OffsetDateTime> {
         self.consumed_at
     }
     
-    pub fn revoked_at(&self) -> Option<OffsetDateTime> {
+    pub(crate) fn revoked_at(&self) -> Option<OffsetDateTime> {
         self.revoked_at
     }
     
-    pub fn user_id(&self) -> UserId {
+    pub(crate) fn user_id(&self) -> UserId {
         self.user_id
     }
     
-    pub fn primary_auth_method(&self) -> AuthMethod {
+    pub(crate) fn primary_auth_method(&self) -> AuthMethod {
         self.primary_auth_method
     }
     
-    pub fn ip_address(&self) -> IpAddr {
+    pub(crate) fn ip_address(&self) -> IpAddr {
         self.ip_address
     }
     
-    pub fn user_agent(&self) -> &UserAgent {
+    pub(crate) fn user_agent(&self) -> &UserAgent {
         &self.user_agent
     }
     
-    pub fn expires_at(&self) -> OffsetDateTime {
+    pub(crate) fn expires_at(&self) -> OffsetDateTime {
         self.expires_at
     }
     
-    pub fn allowed_mfa_methods(&self) -> &[MfaMethod] {
+    pub(crate) fn allowed_mfa_methods(&self) -> &[MfaMethod] {
         &self.allowed_mfa_methods
     }
     
-    pub fn token_hash(&self) -> &PendingAuthenticationTokenHash {
+    pub(crate) fn token_hash(&self) -> &PendingAuthenticationTokenHash {
         &self.token_hash
     }
 }

@@ -23,7 +23,7 @@ struct Row {
     token_hash: Vec<u8>,
 }
 
-pub async fn find_session_by_token_hash(
+pub(crate) async fn find_session_by_token_hash(
     ex: impl PgExecutor<'_>,
     token_hash: &SessionTokenHash,
 ) -> Result<Option<Session>, anyhow::Error> {

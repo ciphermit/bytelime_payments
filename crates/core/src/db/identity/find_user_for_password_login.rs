@@ -5,16 +5,16 @@ use crate::vo::identity::{ email::Email, password_hash::PasswordHash};
 use crate::vo::identity::user_id::UserId;
 use crate::vo::identity::user_status::{UserStatus, UserStatusError};
 
-pub struct PasswordLoginData {
+pub(crate) struct PasswordLoginData {
     pub user_id: UserId,
     pub password_hash: PasswordHash,
     pub user_status: UserStatus,
 }
 
-pub struct PasswordLoginRow {
-    pub user_id: Uuid,
-    pub password_hash: String,
-    pub user_status: String,
+struct PasswordLoginRow {
+    user_id: Uuid,
+    password_hash: String,
+    user_status: String,
 }
 
 impl TryFrom<PasswordLoginRow> for PasswordLoginData {
@@ -28,7 +28,7 @@ impl TryFrom<PasswordLoginRow> for PasswordLoginData {
         })
     }
 }
-pub async fn find_user_for_password_login(ex: impl PgExecutor<'_>, email: &Email) -> anyhow::Result<Option<PasswordLoginData>>{
+pub(crate) async fn find_user_for_password_login(ex: impl PgExecutor<'_>, email: &Email) -> anyhow::Result<Option<PasswordLoginData>>{
     let row = sqlx::query_as!(PasswordLoginRow, r#"
         SELECT
             u.id as user_id,

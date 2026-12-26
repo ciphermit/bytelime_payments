@@ -11,13 +11,13 @@ struct Row {
     user_display_name: String,
 }
 
-pub struct Output {
+pub(crate) struct Output {
     pub user_id: UserId,
     pub user_status: UserStatus,
     pub user_display_name: DisplayName,
 }
 
-pub async fn find_user_by_session_token_hash(
+pub(crate) async fn find_user_by_session_token_hash(
     ex: impl PgExecutor<'_>,
     session_token_hash: &SessionTokenHash,
 ) -> Result<Option<Output>, anyhow::Error> {

@@ -1,7 +1,7 @@
 use crate::entities::session::session::Session;
 use sqlx::PgExecutor;
 
-pub async fn update_session(
+pub(crate) async fn update_session(
     ex: impl PgExecutor<'_>,
     session: &Session,
 ) -> Result<(), anyhow::Error> {

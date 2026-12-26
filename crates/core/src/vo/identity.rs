@@ -1,9 +1,9 @@
 pub mod display_name;
 pub mod email;
 pub mod password;
-pub mod password_hash;
+pub(crate) mod password_hash;
 pub mod user_id;
 pub mod user_status;
 pub mod user_agent;
-pub mod auth_method;
-pub mod mfa_method;
+pub(crate) mod auth_method;
+pub(crate) mod mfa_method;
