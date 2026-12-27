@@ -14,7 +14,7 @@ pub async fn create_user_authenticator(
         authenticator.id().as_uuid(),
         authenticator.user_id().as_uuid(),
         authenticator.kind().as_str()
-    );
+    ).execute(ex).await?;
 
     Ok(())
 }

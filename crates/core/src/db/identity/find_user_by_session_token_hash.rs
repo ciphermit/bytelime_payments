@@ -1,6 +1,7 @@
 use crate::vo::identity::display_name::DisplayName;
 use crate::vo::identity::user_id::UserId;
 use crate::vo::identity::user_status::UserStatus;
+use crate::vo::session::session_id::SessionId;
 use crate::vo::session::session_token::SessionTokenHash;
 use sqlx::PgExecutor;
 use uuid::Uuid;
@@ -9,12 +10,14 @@ struct Row {
     user_id: Uuid,
     user_status: String,
     user_display_name: String,
+    session_id: Uuid,
 }
 
 pub(crate) struct Output {
     pub user_id: UserId,
     pub user_status: UserStatus,
     pub user_display_name: DisplayName,
+    pub session_id: SessionId,
 }
 
 pub(crate) async fn find_user_by_session_token_hash(
@@ -26,7 +29,8 @@ pub(crate) async fn find_user_by_session_token_hash(
         "SELECT
             u.id as user_id,
             u.status as user_status,
-            u.display_name as user_display_name
+            u.display_name as user_display_name,
+            us.id as session_id
         FROM
             users as u
         INNER JOIN
@@ -51,6 +55,7 @@ impl TryFrom<Row> for Output {
             user_id: UserId::from(row.user_id),
             user_status: row.user_status.parse::<UserStatus>()?,
             user_display_name: row.user_display_name.parse::<DisplayName>()?,
+            session_id: SessionId::from(row.session_id),
         })
     }
 }

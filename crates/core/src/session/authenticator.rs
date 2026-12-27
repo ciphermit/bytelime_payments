@@ -2,6 +2,7 @@ use crate::db::identity::find_user_by_session_token_hash::find_user_by_session_t
 use crate::vo::identity::display_name::DisplayName;
 use crate::vo::identity::user_id::UserId;
 use crate::vo::identity::user_status::UserStatus;
+use crate::vo::session::session_id::SessionId;
 use crate::vo::session::session_token::SessionToken;
 use sqlx::PgPool;
 
@@ -21,6 +22,7 @@ pub struct AuthenticatedUser {
     pub id: UserId,
     pub display_name: DisplayName,
     pub status: UserStatus,
+    pub session_id: SessionId,
 }
 
 #[derive(Clone)]
@@ -49,6 +51,7 @@ impl SessionAuthenticator {
             id: user.user_id,
             display_name: user.user_display_name,
             status: user.user_status,
+            session_id: user.session_id,
         })
     }
 }

@@ -40,7 +40,7 @@ impl App {
     pub async fn new(config: AppConfig) -> Result<Self, AppError> {
         let pool = db::pool::create_pool(&config.db).await?;
         let secret_cipher = Arc::new(SecretCipher::new(&SecretString::from(
-            "17b413e5f35551e3d5578c38d026045587261e2ffa08b25d0f84db31cbd1bf54",
+            config.mfa.totp_secret.as_str(),
         ))?);
 
         let state = AppState {

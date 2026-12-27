@@ -1,4 +1,5 @@
 use crate::vo::identity::auth_method::AuthMethod;
+use crate::vo::identity::authenticator_id::AuthenticatorId;
 use crate::vo::identity::mfa_method::MfaMethod;
 use crate::vo::session::pending_authentication_id::PendingAuthenticationId;
 use crate::vo::session::session_id::SessionId;
@@ -35,7 +36,12 @@ pub enum SecurityEvent {
     },
     Logout {
         session_id: SessionId,
-    }
+    },
+    MfaSetupStarted {
+        authenticator_id: AuthenticatorId,
+        method: MfaMethod,
+        session_id: SessionId,
+    },
 }
 
 impl SecurityEvent {
@@ -45,6 +51,7 @@ impl SecurityEvent {
             Self::LoginSucceeded { .. } => "login_succeeded",
             Self::MfaChallengeIssued { .. } => "mfa_challenge_issued",
             Self::Logout { .. } => "logout",
+            Self::MfaSetupStarted { .. } => "mfa_setup_started",
         }
     }
 
@@ -75,11 +82,18 @@ impl SecurityEvent {
                 "primary_auth_method": primary_auth_method,
                 "allowed_mfa_methods": allowed_mfa_methods,
             }),
-            Self::Logout { 
+            Self::Logout { session_id } => json!({
+                "session_id": session_id,
+            }),
+            Self::MfaSetupStarted {
                 session_id,
+                authenticator_id,
+                method,
             } => json!({
                 "session_id": session_id,
-            })
+                "authenticator_id": authenticator_id,
+                "method": method,
+            }),
         }
     }
 }

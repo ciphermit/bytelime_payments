@@ -8,6 +8,7 @@ pub struct AppConfig {
     pub environment: Environment,
     pub server: ServerConfig,
     pub db: DbConfig,
+    pub mfa: MfaConfig
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -16,6 +17,11 @@ pub struct ServerConfig {
     pub host: IpAddr,
     #[serde(default = "default_port")]
     pub port: u16,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MfaConfig{
+    pub totp_secret: String
 }
 
 fn default_host() -> IpAddr {
@@ -31,6 +37,7 @@ impl AppConfig {
             environment: Environment::from_env()?,
             server: envy::prefixed("PORTAL_API_").from_env()?,
             db: DbConfig::from_env()?,
+            mfa: envy::prefixed("MFA_").from_env()?
         };
         config.validate()?;
         Ok(config)

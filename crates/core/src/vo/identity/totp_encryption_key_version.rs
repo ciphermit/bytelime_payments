@@ -11,7 +11,7 @@ impl TotpEncryptionKeyVersion {
 
     pub(crate) fn as_i16(&self) -> i16 {
         match self {
-            Self::V1 => 0,
+            Self::V1 => 1,
         }
     }
 }

@@ -3,7 +3,6 @@ use crate::vo::identity::totp_encryption_key_version::TotpEncryptionKeyVersion;
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use secrecy::{ExposeSecret, SecretString};
-use uuid::Uuid;
 
 const NONCE_LEN: usize = 24;
 
@@ -65,7 +64,7 @@ impl SecretCipher {
         })
     }
 
-    pub(crate) fn decrypt(
+    pub(crate) fn _decrypt(
         &self,
         encrypted: &EncryptedSecret,
         owner_id: &AuthenticatorId,

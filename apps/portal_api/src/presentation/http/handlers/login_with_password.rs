@@ -108,8 +108,10 @@ pub enum LoginWithPasswordResponse {
 impl From<LoginWithPasswordOutcome> for LoginWithPasswordResponse {
     fn from(outcome: LoginWithPasswordOutcome) -> Self {
         match outcome {
-            LoginWithPasswordOutcome::Authenticate { session_token } => Self::Authenticate,
-            LoginWithPasswordOutcome::MfaRequired { pending_auth_token } => Self::MfaRequired,
+            LoginWithPasswordOutcome::Authenticate { session_token: _ } => Self::Authenticate,
+            LoginWithPasswordOutcome::MfaRequired {
+                pending_auth_token: _,
+            } => Self::MfaRequired,
         }
     }
 }

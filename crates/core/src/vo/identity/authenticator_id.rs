@@ -1,8 +1,8 @@
-use crate::vo::identity::user_id::UserId;
+use serde::Serialize;
 use std::fmt::Display;
 use uuid::Uuid;
 
-#[derive(Copy)]
+#[derive(Clone, Copy, Serialize)]
 pub struct AuthenticatorId(Uuid);
 
 impl AuthenticatorId {
