@@ -5,6 +5,7 @@ use bytelime_payments_core::use_cases::auth::logout_user::LogoutUserUc;
 use bytelime_payments_core::{db, use_cases::auth::register_user::RegisterUserUc};
 use std::net::SocketAddr;
 use tracing::info;
+use bytelime_payments_core::use_cases::auth::setup_totp_mfa::SetupTotpMfaUc;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -21,6 +22,7 @@ pub struct AppState {
     pub login_with_password_uc: LoginWithPasswordUc,
     pub logout_user_uc: LogoutUserUc,
     pub session_authenticator: SessionAuthenticator,
+    pub setup_totp_mfa: SetupTotpMfaUc,
 }
 
 pub struct App {
@@ -37,6 +39,7 @@ impl App {
             register_user_uc: RegisterUserUc::new(pool.clone()),
             login_with_password_uc: LoginWithPasswordUc::new(pool.clone()),
             logout_user_uc: LogoutUserUc::new(pool.clone()),
+            setup_totp_mfa: SetupTotpMfaUc::new(pool.clone()),
         };
 
         Ok(Self { config, state })

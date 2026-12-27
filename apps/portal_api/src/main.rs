@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::config::AppConfig;
 use std::error::Error;
+
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 mod app;

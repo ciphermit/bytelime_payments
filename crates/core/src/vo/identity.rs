@@ -1,9 +1,11 @@
+pub(crate) mod auth_method;
 pub mod display_name;
 pub mod email;
+pub(crate) mod mfa_method;
 pub mod password;
 pub(crate) mod password_hash;
+pub mod totp_algorithm;
+pub mod totp_encryption_key_version;
+pub mod user_agent;
 pub mod user_id;
 pub mod user_status;
-pub mod user_agent;
-pub(crate) mod auth_method;
-pub(crate) mod mfa_method;
