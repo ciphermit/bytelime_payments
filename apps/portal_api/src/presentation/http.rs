@@ -1,24 +1,44 @@
 mod cookies;
 mod extractors;
 mod handlers;
+mod middleware;
 
+use crate::presentation::http::handlers::get_current_user::get_current_user;
+use crate::presentation::http::middleware::require_auth::require_auth;
 use crate::{
     app::AppState, presentation::http::handlers::login_with_password::login_with_password,
     presentation::http::handlers::logout::logout,
     presentation::http::handlers::register_user::register_user,
 };
+use axum::http::StatusCode;
+use axum::middleware::from_fn_with_state;
 use axum::{
     Router,
-    routing::{any, post},
+    routing::{get, post},
 };
 use axum_client_ip::ClientIpSource;
+use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
+use tracing::Level;
 
 pub fn create_router(state: AppState) -> Router {
-    Router::new()
+    let with_auth = Router::new()
+        .route("/auth/me", get(get_current_user))
+        .route_layer(from_fn_with_state(state.clone(), require_auth));
+
+    let no_auth = Router::new()
         .route("/auth/register", post(register_user))
         .route("/auth/login/password", post(login_with_password))
-        .route("/auth/logout", post(logout))
-        .fallback(any(|| async { "Resource not found" }))
+        .route("/auth/logout", post(logout));
+
+    Router::new()
+        .merge(with_auth)
+        .merge(no_auth)
+        .fallback(|| async { (StatusCode::NOT_FOUND, "Resource not found") })
         .with_state(state)
         .layer(ClientIpSource::ConnectInfo.into_extension())
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(DefaultMakeSpan::new().level(Level::INFO))
+                .on_response(DefaultOnResponse::new().level(Level::INFO)),
+        )
 }

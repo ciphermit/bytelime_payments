@@ -16,7 +16,7 @@ pub enum SessionAuthenticatorError {
     #[error("Internal error")]
     Internal(#[from] anyhow::Error),
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AuthenticatedUser {
     pub id: UserId,
     pub display_name: DisplayName,

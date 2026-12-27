@@ -9,8 +9,8 @@ use bytelime_payments_core::session::authenticator::{
 };
 use bytelime_payments_core::vo::session::session_token::SessionToken;
 
-#[derive(Debug)]
-pub struct CurrentUser(AuthenticatedUser);
+#[derive(Debug, Clone)]
+pub struct CurrentUser(pub AuthenticatedUser);
 
 impl FromRequestParts<AppState> for CurrentUser {
     type Rejection = StatusCode;
