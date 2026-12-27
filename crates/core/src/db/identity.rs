@@ -1,10 +1,11 @@
 pub(crate) mod create_pending_authentication;
 pub(crate) mod create_security_event;
 pub(crate) mod create_user;
+pub mod create_user_authenticator;
 pub(crate) mod create_user_session;
 pub(crate) mod email_exists;
 pub(crate) mod find_active_user_authenticators;
+pub(crate) mod find_session_by_token_hash;
 pub(crate) mod find_user_by_session_token_hash;
 pub(crate) mod find_user_for_password_login;
 pub(crate) mod update_session;
-pub(crate) mod find_session_by_token_hash;

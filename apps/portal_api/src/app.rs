@@ -1,11 +1,14 @@
 use crate::{config::AppConfig, presentation};
+use bytelime_payments_core::security::secret_cipher::{SecretCipher, SecretCipherError};
 use bytelime_payments_core::session::authenticator::SessionAuthenticator;
 use bytelime_payments_core::use_cases::auth::login_with_password::LoginWithPasswordUc;
 use bytelime_payments_core::use_cases::auth::logout_user::LogoutUserUc;
-use bytelime_payments_core::{db, use_cases::auth::register_user::RegisterUserUc};
-use std::net::SocketAddr;
-use tracing::info;
 use bytelime_payments_core::use_cases::auth::setup_totp_mfa::SetupTotpMfaUc;
+use bytelime_payments_core::{db, use_cases::auth::register_user::RegisterUserUc};
+use secrecy::SecretString;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use tracing::info;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -14,6 +17,9 @@ pub enum AppError {
 
     #[error("Failed to bind TCP listener")]
     TcpListener(#[from] std::io::Error),
+
+    #[error("Failed to initialize secret cipher")]
+    SecretCipher(#[from] SecretCipherError),
 }
 
 #[derive(Clone)]
@@ -33,13 +39,16 @@ pub struct App {
 impl App {
     pub async fn new(config: AppConfig) -> Result<Self, AppError> {
         let pool = db::pool::create_pool(&config.db).await?;
+        let secret_cipher = Arc::new(SecretCipher::new(&SecretString::from(
+            "17b413e5f35551e3d5578c38d026045587261e2ffa08b25d0f84db31cbd1bf54",
+        ))?);
 
         let state = AppState {
             session_authenticator: SessionAuthenticator::new(pool.clone()),
             register_user_uc: RegisterUserUc::new(pool.clone()),
             login_with_password_uc: LoginWithPasswordUc::new(pool.clone()),
             logout_user_uc: LogoutUserUc::new(pool.clone()),
-            setup_totp_mfa: SetupTotpMfaUc::new(pool.clone()),
+            setup_totp_mfa: SetupTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
         };
 
         Ok(Self { config, state })

@@ -1,4 +1,5 @@
 pub(crate) mod auth_method;
+pub mod authenticator_id;
 pub mod display_name;
 pub mod email;
 pub(crate) mod mfa_method;
