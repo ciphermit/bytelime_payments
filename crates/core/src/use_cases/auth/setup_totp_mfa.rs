@@ -11,6 +11,7 @@ use crate::vo::identity::authenticator_id::AuthenticatorId;
 use crate::vo::identity::mfa_method::MfaMethod;
 use crate::vo::identity::user_agent::UserAgent;
 use anyhow::Context;
+use secrecy::SecretString;
 use sqlx::PgPool;
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -50,7 +51,10 @@ impl SetupTotpMfaUc {
         }
     }
 
-    pub async fn execute(&self, command: SetupTotpMfaCommand) -> Result<(), SetupTotpMfaError> {
+    pub async fn execute(
+        &self,
+        command: SetupTotpMfaCommand,
+    ) -> Result<SetupTotpMfaUcOutcome, SetupTotpMfaError> {
         let user_authenticators =
             find_active_user_authenticators(&self.pool, command.authenticated_user.id).await?;
 
@@ -59,8 +63,11 @@ impl SetupTotpMfaUc {
         if has_totp_mfa {
             return Err(SetupTotpMfaError::AlreadyEnabled);
         }
+
         let authenticator_id = AuthenticatorId::new();
         let totp_secret = TotpSecret::generate();
+        let provisioning_uri = totp_secret.provisioning_uri(&command.authenticated_user.email)?;
+        let base32 = totp_secret.to_base32();
         let encrypted = self
             .secret_cipher
             .encrypt(totp_secret.as_bytes(), &authenticator_id)?;
@@ -100,6 +107,16 @@ impl SetupTotpMfaUc {
         .await?;
         tx.commit().await.context("failed to commit transaction")?;
 
-        Ok(())
+        Ok(SetupTotpMfaUcOutcome {
+            authenticator_id,
+            provisioning_uri,
+            base32,
+        })
     }
+}
+
+pub struct SetupTotpMfaUcOutcome {
+    pub authenticator_id: AuthenticatorId,
+    pub provisioning_uri: SecretString,
+    pub base32: SecretString,
 }

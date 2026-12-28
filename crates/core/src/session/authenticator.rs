@@ -1,5 +1,6 @@
 use crate::db::identity::find_user_by_session_token_hash::find_user_by_session_token_hash;
 use crate::vo::identity::display_name::DisplayName;
+use crate::vo::identity::email::Email;
 use crate::vo::identity::user_id::UserId;
 use crate::vo::identity::user_status::UserStatus;
 use crate::vo::session::session_id::SessionId;
@@ -21,6 +22,7 @@ pub enum SessionAuthenticatorError {
 pub struct AuthenticatedUser {
     pub id: UserId,
     pub display_name: DisplayName,
+    pub email: Email,
     pub status: UserStatus,
     pub session_id: SessionId,
 }
@@ -50,6 +52,7 @@ impl SessionAuthenticator {
         Ok(AuthenticatedUser {
             id: user.user_id,
             display_name: user.user_display_name,
+            email: user.user_email,
             status: user.user_status,
             session_id: user.session_id,
         })

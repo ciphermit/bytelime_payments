@@ -8,7 +8,7 @@ pub enum EmailError {
     InvalidFormat,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Email {
     value: String,
     normalized_value: String,
