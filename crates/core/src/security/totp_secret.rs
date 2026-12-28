@@ -1,7 +1,7 @@
 use crate::vo::identity::email::Email;
 use crate::vo::identity::totp_algorithm::TotpAlgorithm;
 use secrecy::SecretString;
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 use totp_rs::{Builder, Secret};
 
 const ISSUER: &str = "Bytelime";
@@ -24,6 +24,7 @@ impl TotpSecret {
     pub(crate) const ALGORITHM: TotpAlgorithm = TotpAlgorithm::Sha1;
     pub(crate) const DIGITS: u8 = 6;
     pub(crate) const PERIOD_SECONDS: u8 = 30;
+    pub(crate) const CONFIRMATION_LIFETIME: Duration = Duration::minutes(10);
 
     pub(crate) fn generate() -> Self {
         Self(Secret::generate())

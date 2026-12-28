@@ -1,6 +1,7 @@
 use crate::{config::AppConfig, presentation};
 use bytelime_payments_core::security::secret_cipher::{SecretCipher, SecretCipherError};
 use bytelime_payments_core::session::authenticator::SessionAuthenticator;
+use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::ConfirmTotpMfaUc;
 use bytelime_payments_core::use_cases::auth::login_with_password::LoginWithPasswordUc;
 use bytelime_payments_core::use_cases::auth::logout_user::LogoutUserUc;
 use bytelime_payments_core::use_cases::auth::setup_totp_mfa::SetupTotpMfaUc;
@@ -29,6 +30,7 @@ pub struct AppState {
     pub logout_user_uc: LogoutUserUc,
     pub session_authenticator: SessionAuthenticator,
     pub setup_totp_mfa: SetupTotpMfaUc,
+    pub confirm_totp_mfa: ConfirmTotpMfaUc,
 }
 
 pub struct App {
@@ -49,6 +51,7 @@ impl App {
             login_with_password_uc: LoginWithPasswordUc::new(pool.clone()),
             logout_user_uc: LogoutUserUc::new(pool.clone()),
             setup_totp_mfa: SetupTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
+            confirm_totp_mfa: ConfirmTotpMfaUc::new(pool.clone()),
         };
 
         Ok(Self { config, state })

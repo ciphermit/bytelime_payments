@@ -1,11 +1,13 @@
 pub(crate) mod create_pending_authentication;
 pub(crate) mod create_security_event;
-pub mod create_totp_credential;
+pub(crate) mod create_totp_credential;
 pub(crate) mod create_user;
-pub mod create_user_authenticator;
+pub(crate) mod create_user_authenticator;
 pub(crate) mod create_user_session;
+pub(crate) mod delete_unconfirmed_user_authenticators;
 pub(crate) mod email_exists;
 pub(crate) mod find_active_user_authenticators;
+pub mod find_authenticator_for_mfa_confirm;
 pub(crate) mod find_session_by_token_hash;
 pub(crate) mod find_user_by_session_token_hash;
 pub(crate) mod find_user_for_password_login;

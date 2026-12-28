@@ -1,6 +1,7 @@
 use crate::db::identity::create_security_event::create_security_event;
 use crate::db::identity::create_totp_credential::create_totp_credential;
 use crate::db::identity::create_user_authenticator::create_user_authenticator;
+use crate::db::identity::delete_unconfirmed_user_authenticators::delete_unconfirmed_user_authenticators;
 use crate::db::identity::find_active_user_authenticators::find_active_user_authenticators;
 use crate::entities::identity::user_authenticator::{NewUserAuthenticator, UserAuthenticator};
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};
@@ -43,6 +44,10 @@ pub struct SetupTotpMfaUc {
     secret_cipher: Arc<SecretCipher>,
 }
 
+pub struct SetupTotpMfaPayload {
+    authenticator_id: String,
+}
+
 impl SetupTotpMfaUc {
     pub fn new(pool: PgPool, secret_cipher: Arc<SecretCipher>) -> Self {
         Self {
@@ -83,6 +88,13 @@ impl SetupTotpMfaUc {
             .begin()
             .await
             .context("failed to start transaction")?;
+
+        delete_unconfirmed_user_authenticators(
+            &mut *tx,
+            command.authenticated_user.id,
+            MfaMethod::Totp,
+        )
+        .await?;
         create_user_authenticator(&mut *tx, &authenticator).await?;
         create_totp_credential(
             &mut *tx,
