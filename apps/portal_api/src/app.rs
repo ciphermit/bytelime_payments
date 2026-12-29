@@ -51,7 +51,7 @@ impl App {
             login_with_password_uc: LoginWithPasswordUc::new(pool.clone()),
             logout_user_uc: LogoutUserUc::new(pool.clone()),
             setup_totp_mfa: SetupTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
-            confirm_totp_mfa: ConfirmTotpMfaUc::new(pool.clone()),
+            confirm_totp_mfa: ConfirmTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
         };
 
         Ok(Self { config, state })

@@ -30,7 +30,7 @@ impl TotpSecret {
         Self(Secret::generate())
     }
 
-    pub(crate) fn _from_bytes(bytes: Vec<u8>) -> Self {
+    pub(crate) fn from_bytes(bytes: Vec<u8>) -> Self {
         Self(Secret::new(bytes.into_boxed_slice()))
     }
 

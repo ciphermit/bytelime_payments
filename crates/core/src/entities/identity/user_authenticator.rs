@@ -47,7 +47,11 @@ impl UserAuthenticator {
     pub fn user_id(&self) -> UserId {
         self.user_id
     }
-
+    
+    pub fn confirmed_at(&self) -> Option<OffsetDateTime> {
+        self.confirmed_at
+    }
+    
     pub fn restore(snapshot: &UserAuthenticatorSnapshot) -> Self {
         Self {
             id: snapshot.id,
@@ -56,5 +60,9 @@ impl UserAuthenticator {
             revoked_at: snapshot.revoked_at,
             confirmed_at: snapshot.confirmed_at,
         }
+    }
+
+    pub fn confirm(&mut self, timestamp: OffsetDateTime) {
+        self.confirmed_at = Some(timestamp);
     }
 }

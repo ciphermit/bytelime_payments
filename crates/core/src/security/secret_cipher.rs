@@ -64,7 +64,7 @@ impl SecretCipher {
         })
     }
 
-    pub(crate) fn _decrypt(
+    pub(crate) fn decrypt(
         &self,
         encrypted: &EncryptedSecret,
         owner_id: &AuthenticatorId,

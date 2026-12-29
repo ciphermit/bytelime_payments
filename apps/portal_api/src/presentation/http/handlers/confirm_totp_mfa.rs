@@ -7,8 +7,9 @@ use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use axum_client_ip::ClientIp;
 use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::ConfirmTotpMfaCommand;
-use uuid::Uuid;
+use serde::Deserialize;
 
+#[derive(Deserialize)]
 pub struct ConfirmTotpMfaPayload {
     authenticator_id: String,
     totp_value: String,
@@ -16,12 +17,12 @@ pub struct ConfirmTotpMfaPayload {
 
 pub async fn confirm_totp_mfa(
     Extension(CurrentUser(authenticated_user)): Extension<CurrentUser>,
-    State(app_state): State<AppState>,
     ClientIp(ip_address): ClientIp,
     ExtractUserAgent(user_agent): ExtractUserAgent,
+    State(app_state): State<AppState>,
     Json(payload): Json<ConfirmTotpMfaPayload>,
 ) -> impl IntoResponse {
-    let uc = &app_state.confirm_totp_mfa;
+    let uc = app_state.confirm_totp_mfa;
 
     match uc
         .execute(&ConfirmTotpMfaCommand {
@@ -34,6 +35,9 @@ pub async fn confirm_totp_mfa(
         .await
     {
         Ok(_) => StatusCode::OK,
-        Err(_) => StatusCode::INTERNAL_SERVER_ERROR,
-    };
+        Err(err) => {
+            tracing::error!(?err, "Failed to execute confirm mfa",);
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
+    }
 }
