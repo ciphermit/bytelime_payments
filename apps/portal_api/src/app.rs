@@ -10,6 +10,7 @@ use secrecy::SecretString;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tracing::info;
+use bytelime_payments_core::use_cases::auth::verify_totp_mfa::VerifyTotpMfaUc;
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
@@ -31,6 +32,7 @@ pub struct AppState {
     pub session_authenticator: SessionAuthenticator,
     pub setup_totp_mfa: SetupTotpMfaUc,
     pub confirm_totp_mfa: ConfirmTotpMfaUc,
+    pub verify_totp_mfa: VerifyTotpMfaUc,
 }
 
 pub struct App {
@@ -52,6 +54,7 @@ impl App {
             logout_user_uc: LogoutUserUc::new(pool.clone()),
             setup_totp_mfa: SetupTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
             confirm_totp_mfa: ConfirmTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
+            verify_totp_mfa: VerifyTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
         };
 
         Ok(Self { config, state })

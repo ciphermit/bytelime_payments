@@ -38,17 +38,17 @@ pub async fn setup_totp_mfa(
         )
             .into_response(),
         Err(err) => {
-            let (status, message) = match err {
+            let (status, code) = match err {
                 SetupTotpMfaError::AlreadyEnabled => {
-                    (StatusCode::CONFLICT, "TOTP MFA is already enabled")
+                    (StatusCode::CONFLICT, "totp_already_enabled")
                 }
                 err => {
                     tracing::error!(?err, "TOTP MFA setup failed");
-                    (StatusCode::INTERNAL_SERVER_ERROR, "Unexpected error")
+                    (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
                 }
             };
 
-            (status, Json(json!({ "error": message }))).into_response()
+            (status, Json(json!({ "error": code }))).into_response()
         }
     }
 }

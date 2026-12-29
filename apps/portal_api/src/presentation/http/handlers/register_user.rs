@@ -7,6 +7,9 @@ use axum_extra::extract::CookieJar;
 use bytelime_payments_core::use_cases::auth::register_user::{
     RegisterUserCommand, RegisterUserError,
 };
+use bytelime_payments_core::vo::identity::display_name::DisplayNameError;
+use bytelime_payments_core::vo::identity::email::EmailError;
+use bytelime_payments_core::vo::identity::password::PasswordError;
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -53,27 +56,32 @@ pub async fn register_user(
             )
         }
         Err(err) => {
-            let (status, message) = match err {
-                RegisterUserError::EmailAlreadyExists => (
-                    StatusCode::CONFLICT,
-                    "This email is already in use".to_string(),
-                ),
-                RegisterUserError::InvalidDisplayName(e) => {
-                    (StatusCode::UNPROCESSABLE_ENTITY, e.to_string())
+            let (status, code) = match err {
+                RegisterUserError::EmailAlreadyExists => {
+                    (StatusCode::CONFLICT, "email_already_exists")
                 }
-                RegisterUserError::InvalidPassword(e) => {
-                    (StatusCode::UNPROCESSABLE_ENTITY, e.to_string())
+                RegisterUserError::InvalidDisplayName(DisplayNameError::TooShort) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "display_name_too_short")
                 }
-                RegisterUserError::InvalidEmail(e) => {
-                    (StatusCode::UNPROCESSABLE_ENTITY, e.to_string())
+                RegisterUserError::InvalidDisplayName(DisplayNameError::TooLong) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "display_name_too_long")
+                }
+                RegisterUserError::InvalidPassword(PasswordError::TooShort) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "password_too_short")
+                }
+                RegisterUserError::InvalidPassword(PasswordError::TooLong) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "password_too_long")
+                }
+                RegisterUserError::InvalidEmail(EmailError::InvalidFormat) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "invalid_email")
                 }
                 err => {
                     tracing::error!(?err, "registration failed");
-                    (StatusCode::INTERNAL_SERVER_ERROR, "Unexpected error".to_string(),)
-                },
+                    (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+                }
             };
 
-            (status, cookie_jar, Json(json!({ "error": message })))
+            (status, cookie_jar, Json(json!({ "error": code })))
         }
     }
 }

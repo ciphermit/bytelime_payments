@@ -3,6 +3,7 @@ use crate::db::identity::create_totp_credential::create_totp_credential;
 use crate::db::identity::create_user_authenticator::create_user_authenticator;
 use crate::db::identity::delete_unconfirmed_user_authenticators::delete_unconfirmed_user_authenticators;
 use crate::db::identity::find_active_user_authenticators::find_active_user_authenticators;
+use crate::db::identity::lock_user::lock_user;
 use crate::entities::identity::user_authenticator::{NewUserAuthenticator, UserAuthenticator};
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};
 use crate::security::security_event::SecurityEvent;
@@ -60,8 +61,16 @@ impl SetupTotpMfaUc {
         &self,
         command: SetupTotpMfaCommand,
     ) -> Result<SetupTotpMfaUcOutcome, SetupTotpMfaError> {
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .context("failed to start transaction")?;
+
+        lock_user(&mut *tx, command.authenticated_user.id).await?;
+
         let user_authenticators =
-            find_active_user_authenticators(&self.pool, command.authenticated_user.id).await?;
+            find_active_user_authenticators(&mut *tx, command.authenticated_user.id).await?;
 
         let has_totp_mfa = user_authenticators.contains(&MfaMethod::Totp);
 
@@ -82,12 +91,6 @@ impl SetupTotpMfaUc {
             id: authenticator_id,
             user_id: command.authenticated_user.id,
         });
-
-        let mut tx = self
-            .pool
-            .begin()
-            .await
-            .context("failed to start transaction")?;
 
         delete_unconfirmed_user_authenticators(
             &mut *tx,

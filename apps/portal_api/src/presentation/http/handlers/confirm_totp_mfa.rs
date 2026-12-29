@@ -6,8 +6,13 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use axum_client_ip::ClientIp;
-use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::ConfirmTotpMfaCommand;
+use bytelime_payments_core::security::secret_cipher::SecretCipherError;
+use bytelime_payments_core::security::totp_secret::TotpError;
+use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::{
+    ConfirmTotpMfaCommand, ConfirmTotpMfaError,
+};
 use serde::Deserialize;
+use serde_json::json;
 
 #[derive(Deserialize)]
 pub struct ConfirmTotpMfaPayload {
@@ -34,10 +39,25 @@ pub async fn confirm_totp_mfa(
         })
         .await
     {
-        Ok(_) => StatusCode::OK,
+        Ok(_) => StatusCode::NO_CONTENT.into_response(),
         Err(err) => {
-            tracing::error!(?err, "Failed to execute confirm mfa",);
-            StatusCode::INTERNAL_SERVER_ERROR
+            let (status, code) = match err {
+                ConfirmTotpMfaError::InvalidAuthenticatorId => {
+                    (StatusCode::BAD_REQUEST, "invalid_authenticator_id")
+                }
+                ConfirmTotpMfaError::AuthenticatorNotFound => {
+                    (StatusCode::NOT_FOUND, "totp_setup_not_found")
+                }
+                ConfirmTotpMfaError::InvalidCode => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "invalid_totp_code")
+                }
+                err => {
+                    tracing::error!(?err, "Failed to confirm TOTP MFA");
+                    (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+                }
+            };
+
+            (status, Json(json!({ "error": code }))).into_response()
         }
     }
 }

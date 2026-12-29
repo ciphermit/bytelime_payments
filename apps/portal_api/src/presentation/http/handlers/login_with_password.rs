@@ -10,6 +10,8 @@ use axum_extra::extract::cookie::CookieJar;
 use bytelime_payments_core::use_cases::auth::login_with_password::{
     LoginWithPasswordCommand, LoginWithPasswordError, LoginWithPasswordOutcome,
 };
+use bytelime_payments_core::vo::identity::email::EmailError;
+use bytelime_payments_core::vo::identity::password::PasswordError;
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -65,36 +67,29 @@ pub async fn login_with_password(
                     .into_response()
             }
         },
-        Err(err) => match err {
-            LoginWithPasswordError::InvalidEmail(email) => (
-                StatusCode::UNAUTHORIZED,
-                Json(json!({"error": format!("Invalid email: {email}").to_string()})),
-            )
-                .into_response(),
-            LoginWithPasswordError::NotFound | LoginWithPasswordError::IncorrectPassword => (
-                StatusCode::UNAUTHORIZED,
-                Json(json!({"error": "Incorrect password".to_string()})),
-            )
-                .into_response(),
-            LoginWithPasswordError::UserBlocked => (
-                StatusCode::FORBIDDEN,
-                Json(json!({"error": "Account has been blocked".to_string()})),
-            )
-                .into_response(),
-            LoginWithPasswordError::InvalidPassword(pass_err) => (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(json!({"error": pass_err.to_string()})),
-            )
-                .into_response(),
-            err => {
-                tracing::error!(?err, "login failed");
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(json!({"error": "Unexpected Server Error".to_string()})),
-                )
-                    .into_response()
-            }
-        },
+        Err(err) => {
+            let (status, code) = match err {
+                LoginWithPasswordError::InvalidEmail(EmailError::InvalidFormat) => {
+                    (StatusCode::UNAUTHORIZED, "invalid_email")
+                }
+                LoginWithPasswordError::NotFound | LoginWithPasswordError::IncorrectPassword => {
+                    (StatusCode::UNAUTHORIZED, "invalid_credentials")
+                }
+                LoginWithPasswordError::UserBlocked => (StatusCode::FORBIDDEN, "account_blocked"),
+                LoginWithPasswordError::InvalidPassword(PasswordError::TooShort) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "password_too_short")
+                }
+                LoginWithPasswordError::InvalidPassword(PasswordError::TooLong) => {
+                    (StatusCode::UNPROCESSABLE_ENTITY, "password_too_long")
+                }
+                err => {
+                    tracing::error!(?err, "login failed");
+                    (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+                }
+            };
+
+            (status, Json(json!({ "error": code }))).into_response()
+        }
     }
 }
 
