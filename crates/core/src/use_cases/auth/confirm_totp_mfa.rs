@@ -1,14 +1,17 @@
 use crate::db::identity::confirm_user_authenticator::confirm_user_authenticator;
+use crate::db::identity::create_recovery_codes::create_recovery_codes;
 use crate::db::identity::create_security_event::create_security_event;
 use crate::db::identity::find_unconfirmed_totp::find_unconfirmed_totp;
 use crate::db::identity::lock_user::lock_user;
 use crate::db::identity::update_totp_last_accepted_counter::update_totp_last_accepted_counter;
+use crate::security::recovery_code_hasher::RecoveryCodeHasher;
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};
 use crate::security::security_event::SecurityEvent;
 use crate::security::totp_secret::{TotpError, TotpSecret};
 use crate::session::authenticator::AuthenticatedUser;
 use crate::vo::identity::authenticator_id::AuthenticatorId;
 use crate::vo::identity::mfa_method::MfaMethod;
+use crate::vo::identity::recovery_code::{RecoveryCode, RecoveryCodeError};
 use crate::vo::identity::user_agent::UserAgent;
 use anyhow::Context;
 use sqlx::PgPool;
@@ -36,12 +39,16 @@ pub enum ConfirmTotpMfaError {
 
     #[error("TOTP check failed")]
     Totp(#[from] TotpError),
+
+    #[error(transparent)]
+    RecoveryCode(#[from] RecoveryCodeError),
 }
 
 #[derive(Clone)]
 pub struct ConfirmTotpMfaUc {
     pool: PgPool,
     secret_cipher: Arc<SecretCipher>,
+    recovery_code_hasher: Arc<RecoveryCodeHasher>,
 }
 
 pub struct ConfirmTotpMfaCommand {
@@ -52,18 +59,27 @@ pub struct ConfirmTotpMfaCommand {
     pub totp_value: String,
 }
 
+pub struct ConfirmTotpMfaOutcome {
+    pub recovery_codes: Vec<RecoveryCode>,
+}
+
 impl ConfirmTotpMfaUc {
-    pub fn new(pool: PgPool, secret_cipher: Arc<SecretCipher>) -> Self {
+    pub fn new(
+        pool: PgPool,
+        secret_cipher: Arc<SecretCipher>,
+        recovery_code_hasher: Arc<RecoveryCodeHasher>,
+    ) -> Self {
         Self {
             pool,
             secret_cipher,
+            recovery_code_hasher,
         }
     }
 
     pub async fn execute(
         &self,
         command: &ConfirmTotpMfaCommand,
-    ) -> Result<(), ConfirmTotpMfaError> {
+    ) -> Result<ConfirmTotpMfaOutcome, ConfirmTotpMfaError> {
         let authenticator_id = AuthenticatorId::from(
             Uuid::try_parse(&command.authenticator_id)
                 .map_err(|_| ConfirmTotpMfaError::InvalidAuthenticatorId)?,
@@ -98,6 +114,15 @@ impl ConfirmTotpMfaUc {
         let counter = i64::try_from(counter).context("TOTP counter out of range")?;
         confirm_user_authenticator(&mut *tx, &authenticator_id, Some(now)).await?;
         update_totp_last_accepted_counter(&mut *tx, &authenticator_id, counter).await?;
+
+        let user_id = command.authenticated_user.id;
+        let recovery_codes = RecoveryCode::generate_set()?;
+        let code_hashes: Vec<_> = recovery_codes
+            .iter()
+            .map(|code| self.recovery_code_hasher.hash(code, user_id))
+            .collect();
+        create_recovery_codes(&mut *tx, user_id, &code_hashes).await?;
+
         create_security_event(
             &mut *tx,
             Some(command.authenticated_user.id),
@@ -112,6 +137,6 @@ impl ConfirmTotpMfaUc {
         .await?;
 
         tx.commit().await.context("failed to commit transaction")?;
-        Ok(())
+        Ok(ConfirmTotpMfaOutcome { recovery_codes })
     }
 }

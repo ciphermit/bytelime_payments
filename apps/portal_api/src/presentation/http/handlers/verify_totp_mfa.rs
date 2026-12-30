@@ -31,7 +31,11 @@ pub async fn verify_totp_mfa(
     let Some(pending_authentication_token) =
         pending_auth_cookie::get(&cookie_jar).and_then(PendingAuthenticationToken::parse)
     else {
-        return error(StatusCode::UNAUTHORIZED, "invalid_pending_authentication");
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid_pending_authentication" })),
+        )
+            .into_response();
     };
 
     let uc = &app_state.verify_totp_mfa;
@@ -53,32 +57,40 @@ pub async fn verify_totp_mfa(
 
             (StatusCode::NO_CONTENT, cookie_jar).into_response()
         }
-        Err(VerifyTotpMfaError::InvalidCode) => {
-            error(StatusCode::UNPROCESSABLE_ENTITY, "invalid_totp_code")
-        }
-        Err(VerifyTotpMfaError::TOTPDisabled) => error(StatusCode::CONFLICT, "totp_not_enabled"),
-
-        Err(VerifyTotpMfaError::PendingAuthentication(
-            PendingAuthenticationError::MaxAttemptsReached,
-        )) => (
-            pending_auth_cookie::remove(cookie_jar),
-            error(StatusCode::UNAUTHORIZED, "max_attempts_reached"),
-        )
-            .into_response(),
-        Err(VerifyTotpMfaError::Unauthenticated | VerifyTotpMfaError::PendingAuthentication(_)) => {
-            (
-                pending_auth_cookie::remove(cookie_jar),
-                error(StatusCode::UNAUTHORIZED, "invalid_pending_authentication"),
-            )
-                .into_response()
-        }
         Err(err) => {
-            tracing::error!(?err, "failed to verify TOTP MFA");
-            error(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+            let (status, code, cookie_jar) = match err {
+                VerifyTotpMfaError::InvalidCode => (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "invalid_totp_code",
+                    cookie_jar,
+                ),
+                VerifyTotpMfaError::TOTPDisabled => {
+                    (StatusCode::CONFLICT, "totp_not_enabled", cookie_jar)
+                }
+                VerifyTotpMfaError::PendingAuthentication(
+                    PendingAuthenticationError::MaxAttemptsReached,
+                ) => (
+                    StatusCode::UNAUTHORIZED,
+                    "max_attempts_reached",
+                    pending_auth_cookie::remove(cookie_jar),
+                ),
+                VerifyTotpMfaError::Unauthenticated
+                | VerifyTotpMfaError::PendingAuthentication(_) => (
+                    StatusCode::UNAUTHORIZED,
+                    "invalid_pending_authentication",
+                    pending_auth_cookie::remove(cookie_jar),
+                ),
+                err => {
+                    tracing::error!(?err, "failed to verify TOTP MFA");
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "internal_error",
+                        cookie_jar,
+                    )
+                }
+            };
+
+            (status, cookie_jar, Json(json!({ "error": code }))).into_response()
         }
     }
-}
-
-fn error(status: StatusCode, code: &str) -> Response {
-    (status, Json(json!({ "error": code }))).into_response()
 }

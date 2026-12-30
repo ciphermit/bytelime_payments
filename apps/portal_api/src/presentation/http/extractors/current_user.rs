@@ -25,29 +25,34 @@ impl FromRequestParts<AppState> for CurrentUser {
 
         let session_token = session_cookie::get(&cookie_jar)
             .and_then(SessionToken::parse)
-            .ok_or_else(|| error(StatusCode::UNAUTHORIZED, "invalid_session"))?;
+            .ok_or_else(|| {
+                (
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({ "error": "invalid_session" })),
+                )
+            })?;
 
         let user = app_state
             .session_authenticator
             .authenticate(&session_token)
             .await
-            .map_err(|err| match err {
-                SessionAuthenticatorError::InvalidSession => {
-                    error(StatusCode::UNAUTHORIZED, "invalid_session")
-                }
-                SessionAuthenticatorError::UserBlocked => {
-                    error(StatusCode::FORBIDDEN, "account_blocked")
-                }
-                SessionAuthenticatorError::Internal(err) => {
-                    tracing::error!(?err, "authentication failed");
-                    error(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
-                }
+            .map_err(|err| {
+                let (status, code) = match err {
+                    SessionAuthenticatorError::InvalidSession => {
+                        (StatusCode::UNAUTHORIZED, "invalid_session")
+                    }
+                    SessionAuthenticatorError::UserBlocked => {
+                        (StatusCode::FORBIDDEN, "account_blocked")
+                    }
+                    SessionAuthenticatorError::Internal(err) => {
+                        tracing::error!(?err, "authentication failed");
+                        (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+                    }
+                };
+
+                (status, Json(json!({ "error": code })))
             })?;
 
         Ok(Self(user))
     }
-}
-
-fn error(status: StatusCode, code: &str) -> (StatusCode, Json<Value>) {
-    (status, Json(json!({ "error": code })))
 }

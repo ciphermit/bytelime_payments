@@ -5,6 +5,7 @@ pub mod email;
 pub(crate) mod mfa_method;
 pub mod password;
 pub(crate) mod password_hash;
+pub mod recovery_code;
 pub mod totp_algorithm;
 pub mod totp_encryption_key_version;
 pub mod user_agent;

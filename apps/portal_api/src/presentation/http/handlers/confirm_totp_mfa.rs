@@ -2,15 +2,14 @@ use crate::app::AppState;
 use crate::presentation::http::extractors::current_user::CurrentUser;
 use crate::presentation::http::extractors::user_agent::ExtractUserAgent;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use axum_client_ip::ClientIp;
-use bytelime_payments_core::security::secret_cipher::SecretCipherError;
-use bytelime_payments_core::security::totp_secret::TotpError;
 use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::{
     ConfirmTotpMfaCommand, ConfirmTotpMfaError,
 };
+use secrecy::ExposeSecret;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -39,7 +38,20 @@ pub async fn confirm_totp_mfa(
         })
         .await
     {
-        Ok(_) => StatusCode::NO_CONTENT.into_response(),
+        Ok(outcome) => {
+            let recovery_codes: Vec<String> = outcome
+                .recovery_codes
+                .iter()
+                .map(|code| code.encode().expose_secret().to_owned())
+                .collect();
+
+            (
+                StatusCode::OK,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(json!({ "recovery_codes": recovery_codes })),
+            )
+                .into_response()
+        }
         Err(err) => {
             let (status, code) = match err {
                 ConfirmTotpMfaError::InvalidAuthenticatorId => {

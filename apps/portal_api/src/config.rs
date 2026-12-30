@@ -1,6 +1,7 @@
 use std::net::IpAddr;
 
 use bytelime_payments_core::config::{ConfigError, DbConfig, Environment};
+use secrecy::SecretString;
 use serde::Deserialize;
 
 #[derive(Debug, Clone)]
@@ -21,7 +22,8 @@ pub struct ServerConfig {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct MfaConfig{
-    pub totp_secret: String
+    pub totp_secret: String,
+    pub recovery_code_key: SecretString,
 }
 
 fn default_host() -> IpAddr {

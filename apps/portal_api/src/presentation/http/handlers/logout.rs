@@ -17,12 +17,12 @@ pub async fn logout(
     ClientIp(ip_address): ClientIp,
     ExtractUserAgent(user_agent): ExtractUserAgent,
 ) -> Response {
-    let Some(raw_session_token) = session_cookie::get(&cookie_jar) else {
-        return error(StatusCode::UNAUTHORIZED, "invalid_session");
-    };
-
-    let Some(session_token) = SessionToken::parse(raw_session_token) else {
-        return error(StatusCode::UNAUTHORIZED, "invalid_session");
+    let Some(session_token) = session_cookie::get(&cookie_jar).and_then(SessionToken::parse) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "invalid_session" })),
+        )
+            .into_response();
     };
 
     let uc = &app_state.logout_user_uc;
@@ -38,17 +38,24 @@ pub async fn logout(
             let cookie_jar = session_cookie::remove(cookie_jar);
             (StatusCode::NO_CONTENT, cookie_jar).into_response()
         }
-        Err(LogoutError::InvalidSession) => {
-            let cookie_jar = session_cookie::remove(cookie_jar);
-            error(StatusCode::UNAUTHORIZED, "invalid_session")
-        }
         Err(err) => {
-            tracing::error!(?err, "logout failed");
-            error(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
+            let (status, code, cookie_jar) = match err {
+                LogoutError::InvalidSession => (
+                    StatusCode::UNAUTHORIZED,
+                    "invalid_session",
+                    session_cookie::remove(cookie_jar),
+                ),
+                err => {
+                    tracing::error!(?err, "logout failed");
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "internal_error",
+                        cookie_jar,
+                    )
+                }
+            };
+
+            (status, cookie_jar, Json(json!({ "error": code }))).into_response()
         }
     }
-}
-
-fn error(status: StatusCode, code: &str) -> Response {
-    (status, Json(json!({ "error": code }))).into_response()
 }

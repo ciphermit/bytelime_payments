@@ -1,4 +1,7 @@
 use crate::{config::AppConfig, presentation};
+use bytelime_payments_core::security::recovery_code_hasher::{
+    RecoveryCodeHasher, RecoveryCodeHasherError,
+};
 use bytelime_payments_core::security::secret_cipher::{SecretCipher, SecretCipherError};
 use bytelime_payments_core::session::authenticator::SessionAuthenticator;
 use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::ConfirmTotpMfaUc;
@@ -22,6 +25,9 @@ pub enum AppError {
 
     #[error("Failed to initialize secret cipher")]
     SecretCipher(#[from] SecretCipherError),
+
+    #[error("Failed to initialize recovery code hasher")]
+    RecoveryCodeHasher(#[from] RecoveryCodeHasherError),
 }
 
 #[derive(Clone)]
@@ -46,6 +52,8 @@ impl App {
         let secret_cipher = Arc::new(SecretCipher::new(&SecretString::from(
             config.mfa.totp_secret.as_str(),
         ))?);
+        let recovery_code_hasher =
+            Arc::new(RecoveryCodeHasher::new(&config.mfa.recovery_code_key)?);
 
         let state = AppState {
             session_authenticator: SessionAuthenticator::new(pool.clone()),
@@ -53,7 +61,11 @@ impl App {
             login_with_password_uc: LoginWithPasswordUc::new(pool.clone()),
             logout_user_uc: LogoutUserUc::new(pool.clone()),
             setup_totp_mfa: SetupTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
-            confirm_totp_mfa: ConfirmTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
+            confirm_totp_mfa: ConfirmTotpMfaUc::new(
+                pool.clone(),
+                secret_cipher.clone(),
+                recovery_code_hasher,
+            ),
             verify_totp_mfa: VerifyTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
         };
 

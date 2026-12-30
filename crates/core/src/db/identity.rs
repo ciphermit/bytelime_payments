@@ -1,5 +1,6 @@
 pub mod confirm_user_authenticator;
 pub(crate) mod create_pending_authentication;
+pub(crate) mod create_recovery_codes;
 pub(crate) mod create_security_event;
 pub(crate) mod create_totp_credential;
 pub(crate) mod create_user;

@@ -226,6 +226,7 @@ dependencies = [
  "envy",
  "getrandom 0.4.4",
  "hex",
+ "hmac",
  "secrecy",
  "serde",
  "serde_json",
