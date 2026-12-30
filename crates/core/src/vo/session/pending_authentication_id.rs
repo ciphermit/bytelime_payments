@@ -20,3 +20,9 @@ impl Display for PendingAuthenticationId {
         write!(f, "{}", self.0)
     }
 }
+
+impl From<Uuid> for PendingAuthenticationId {
+    fn from(value: Uuid) -> Self {
+        Self(value)
+    }
+}

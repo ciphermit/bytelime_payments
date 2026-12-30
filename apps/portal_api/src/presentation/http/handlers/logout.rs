@@ -38,7 +38,10 @@ pub async fn logout(
             let cookie_jar = session_cookie::remove(cookie_jar);
             (StatusCode::NO_CONTENT, cookie_jar).into_response()
         }
-        Err(LogoutError::InvalidSession) => error(StatusCode::UNAUTHORIZED, "invalid_session"),
+        Err(LogoutError::InvalidSession) => {
+            let cookie_jar = session_cookie::remove(cookie_jar);
+            error(StatusCode::UNAUTHORIZED, "invalid_session")
+        }
         Err(err) => {
             tracing::error!(?err, "logout failed");
             error(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")

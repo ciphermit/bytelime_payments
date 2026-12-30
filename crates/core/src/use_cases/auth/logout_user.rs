@@ -36,17 +36,18 @@ impl LogoutUserUc {
     pub async fn execute(&self, command: LogoutCommand) -> Result<(), LogoutError> {
         let session_token_hash = command.session_token.hash();
 
-        let mut session = find_session_by_token_hash(&self.pool, &session_token_hash)
-            .await?
-            .ok_or(LogoutError::InvalidSession)?;
-
-        session.revoke().map_err(|_| LogoutError::InvalidSession)?;
-
         let mut tx = self
             .pool
             .begin()
             .await
             .context("failed to start transaction")?;
+
+        let mut session = find_session_by_token_hash(&mut *tx, &session_token_hash)
+            .await?
+            .ok_or(LogoutError::InvalidSession)?;
+
+        session.revoke().map_err(|_| LogoutError::InvalidSession)?;
+
         create_security_event(
             &mut *tx,
             Some(session.user_id()),

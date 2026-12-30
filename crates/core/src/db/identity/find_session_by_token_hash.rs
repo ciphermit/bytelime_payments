@@ -36,6 +36,7 @@ pub(crate) async fn find_session_by_token_hash(
                 mfa_method, mfa_verified_at, revoked_at
             FROM user_sessions
             WHERE token_hash = $1
+            FOR UPDATE
         "#,
         token_hash.as_bytes()
     )

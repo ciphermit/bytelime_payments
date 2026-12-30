@@ -53,7 +53,7 @@ pub struct TokenHash<K> {
 }
 
 impl<K> TokenHash<K> {
-    pub(crate) fn from_bytes(bytes: [u8; HASH_LEN]) -> Self {
+    pub fn from_bytes(bytes: [u8; HASH_LEN]) -> Self {
         Self {
             bytes,
             _kind: PhantomData,

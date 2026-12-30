@@ -7,7 +7,7 @@ pub async fn update_totp_last_accepted_counter(
     last_accepted_counter: i64,
 ) -> Result<(), anyhow::Error> {
     sqlx::query!(
-        r#"UPDATE totp_credentials SET last_accepted_counter = $1 WHERE authenticator_id = $2"#,
+        r#"UPDATE totp_credentials SET last_accepted_counter = $1 WHERE authenticator_id = $2 "#,
         last_accepted_counter,
         authenticator_id.as_uuid()
     )

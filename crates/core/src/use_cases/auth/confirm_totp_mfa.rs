@@ -1,6 +1,6 @@
 use crate::db::identity::confirm_user_authenticator::confirm_user_authenticator;
 use crate::db::identity::create_security_event::create_security_event;
-use crate::db::identity::find_authenticator_for_mfa_confirm::find_unconfirmed_totp;
+use crate::db::identity::find_unconfirmed_totp::find_unconfirmed_totp;
 use crate::db::identity::lock_user::lock_user;
 use crate::db::identity::update_totp_last_accepted_counter::update_totp_last_accepted_counter;
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};

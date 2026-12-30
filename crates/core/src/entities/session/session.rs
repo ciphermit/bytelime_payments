@@ -140,13 +140,11 @@ impl Session {
     pub(crate) fn revoke(&mut self) -> Result<(), SessionError> {
         let now = OffsetDateTime::now_utc();
 
-        let is_expired = self.expires_at() <= now;
-        if is_expired {
+        if self.expires_at() <= now {
             return Err(SessionError::Expired);
         }
 
-        let is_revoked = self.revoked_at.is_some();
-        if is_revoked {
+        if self.revoked_at.is_some() {
             return Err(SessionError::AlreadyRevoked);
         }
 

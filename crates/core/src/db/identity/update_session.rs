@@ -6,12 +6,12 @@ pub(crate) async fn update_session(
     session: &Session,
 ) -> Result<(), anyhow::Error> {
     sqlx::query!(
-        "UPDATE user_sessions SET revoked_at = $2 WHERE id = $1",
+        "UPDATE user_sessions SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL",
         session.id().as_uuid(),
         session.revoked_at()
     )
-        .execute(ex)
-        .await?;
+    .execute(ex)
+    .await?;
 
     Ok(())
 }
