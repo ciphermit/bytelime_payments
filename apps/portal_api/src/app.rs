@@ -5,6 +5,7 @@ use bytelime_payments_core::security::recovery_code_hasher::{
 use bytelime_payments_core::security::secret_cipher::{SecretCipher, SecretCipherError};
 use bytelime_payments_core::session::authenticator::SessionAuthenticator;
 use bytelime_payments_core::use_cases::auth::confirm_totp_mfa::ConfirmTotpMfaUc;
+use bytelime_payments_core::use_cases::auth::disable_totp_mfa::DisableTotpMfaUc;
 use bytelime_payments_core::use_cases::auth::login_with_password::LoginWithPasswordUc;
 use bytelime_payments_core::use_cases::auth::logout_user::LogoutUserUc;
 use bytelime_payments_core::use_cases::auth::setup_totp_mfa::SetupTotpMfaUc;
@@ -39,6 +40,7 @@ pub struct AppState {
     pub setup_totp_mfa: SetupTotpMfaUc,
     pub confirm_totp_mfa: ConfirmTotpMfaUc,
     pub verify_totp_mfa: VerifyTotpMfaUc,
+    pub disable_totp_mfa: DisableTotpMfaUc,
 }
 
 pub struct App {
@@ -67,6 +69,7 @@ impl App {
                 recovery_code_hasher,
             ),
             verify_totp_mfa: VerifyTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
+            disable_totp_mfa: DisableTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
         };
 
         Ok(Self { config, state })

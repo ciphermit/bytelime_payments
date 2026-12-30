@@ -9,18 +9,18 @@ use sqlx::types::ipnetwork::IpNetwork;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-struct Row {
-    id: Uuid,
-    user_id: Uuid,
-    ip_address: IpNetwork,
-    user_agent: String,
-    expires_at: OffsetDateTime,
-    authenticated_at: OffsetDateTime,
-    primary_auth_method: String,
-    mfa_method: Option<String>,
-    mfa_verified_at: Option<OffsetDateTime>,
-    revoked_at: Option<OffsetDateTime>,
-    token_hash: Vec<u8>,
+pub(super) struct SessionRow {
+    pub(super) id: Uuid,
+    pub(super) user_id: Uuid,
+    pub(super) ip_address: IpNetwork,
+    pub(super) user_agent: String,
+    pub(super) expires_at: OffsetDateTime,
+    pub(super) authenticated_at: OffsetDateTime,
+    pub(super) primary_auth_method: String,
+    pub(super) mfa_method: Option<String>,
+    pub(super) mfa_verified_at: Option<OffsetDateTime>,
+    pub(super) revoked_at: Option<OffsetDateTime>,
+    pub(super) token_hash: Vec<u8>,
 }
 
 pub(crate) async fn find_session_by_token_hash(
@@ -28,7 +28,7 @@ pub(crate) async fn find_session_by_token_hash(
     token_hash: &SessionTokenHash,
 ) -> Result<Option<Session>, anyhow::Error> {
     let row = sqlx::query_as!(
-        Row,
+        SessionRow,
         r#"
             SELECT
                 id, user_id, token_hash, ip_address, user_agent,
@@ -46,10 +46,10 @@ pub(crate) async fn find_session_by_token_hash(
     row.map(Session::try_from).transpose()
 }
 
-impl TryFrom<Row> for Session {
+impl TryFrom<SessionRow> for Session {
     type Error = anyhow::Error;
 
-    fn try_from(row: Row) -> Result<Self, Self::Error> {
+    fn try_from(row: SessionRow) -> Result<Self, Self::Error> {
         let token: [u8; HASH_LEN] = row.token_hash.as_slice().try_into()?;
         let mfa = match (row.mfa_method, row.mfa_verified_at) {
             (Some(method), Some(verified_at)) => {

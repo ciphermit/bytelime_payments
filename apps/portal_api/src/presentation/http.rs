@@ -4,6 +4,7 @@ mod handlers;
 mod middleware;
 
 use crate::presentation::http::handlers::confirm_totp_mfa::confirm_totp_mfa;
+use crate::presentation::http::handlers::disable_totp_mfa::disable_totp_mfa;
 use crate::presentation::http::handlers::get_current_user::get_current_user;
 use crate::presentation::http::handlers::setup_totp_mfa::setup_totp_mfa;
 use crate::presentation::http::handlers::verify_totp_mfa::verify_totp_mfa;
@@ -29,6 +30,7 @@ pub fn create_router(state: AppState) -> Router {
         .route("/auth/me", get(get_current_user))
         .route("/auth/mfa/totp", post(setup_totp_mfa))
         .route("/auth/mfa/totp/confirm", post(confirm_totp_mfa))
+        .route("/auth/mfa/totp/disable", post(disable_totp_mfa))
         .route_layer(from_fn_with_state(state.clone(), require_auth));
 
     let no_auth = Router::new()

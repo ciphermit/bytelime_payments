@@ -3,6 +3,12 @@ use crate::vo::identity::mfa_method::MfaMethod;
 use crate::vo::identity::user_id::UserId;
 use time::OffsetDateTime;
 
+#[derive(Debug, thiserror::Error)]
+pub enum UserAuthenticatorError {
+    #[error("Authenticator is already revoked")]
+    AlreadyRevoked,
+}
+
 pub struct UserAuthenticator {
     id: AuthenticatorId,
     user_id: UserId,
@@ -51,6 +57,10 @@ impl UserAuthenticator {
     pub fn confirmed_at(&self) -> Option<OffsetDateTime> {
         self.confirmed_at
     }
+
+    pub fn revoked_at(&self) -> Option<OffsetDateTime> {
+        self.revoked_at
+    }
     
     pub fn restore(snapshot: &UserAuthenticatorSnapshot) -> Self {
         Self {
@@ -64,5 +74,15 @@ impl UserAuthenticator {
 
     pub fn confirm(&mut self, timestamp: OffsetDateTime) {
         self.confirmed_at = Some(timestamp);
+    }
+
+    pub fn revoke(&mut self, timestamp: OffsetDateTime) -> Result<(), UserAuthenticatorError> {
+        if self.revoked_at.is_some() {
+            return Err(UserAuthenticatorError::AlreadyRevoked);
+        }
+
+        self.revoked_at = Some(timestamp);
+
+        Ok(())
     }
 }

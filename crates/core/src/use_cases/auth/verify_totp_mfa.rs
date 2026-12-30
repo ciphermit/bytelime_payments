@@ -104,15 +104,11 @@ impl VerifyTotpMfaUc {
             .decrypt(&confirmed_totp.secret, &authenticator_id)?;
 
         let accepted_counter = TotpSecret::from_bytes(secret_bytes)
-            .matching_counter(&command.totp_value, now)?
-            .map(i64::try_from)
-            .transpose()
-            .context("TOTP counter out of range")?
-            .filter(|counter| {
-                confirmed_totp
-                    .last_accepted_counter
-                    .is_none_or(|last| *counter > last)
-            });
+            .matching_counter(
+                &command.totp_value,
+                now,
+                confirmed_totp.last_accepted_counter,
+            )?;
 
         let Some(accepted_counter) = accepted_counter else {
             pending_authentication.register_attempt(now)?;

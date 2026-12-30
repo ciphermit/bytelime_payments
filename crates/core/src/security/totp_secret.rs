@@ -56,7 +56,8 @@ impl TotpSecret {
         &self,
         code: &str,
         now: OffsetDateTime,
-    ) -> Result<Option<u64>, TotpError> {
+        last_accepted_counter: Option<i64>,
+    ) -> Result<Option<i64>, TotpError> {
         let unix_time = u64::try_from(now.unix_timestamp()).map_err(|_| TotpError::InvalidTime)?;
 
         let totp = self
@@ -64,7 +65,13 @@ impl TotpSecret {
             .build()
             .map_err(|_| TotpError::InvalidConfiguration)?;
 
-        Ok(totp.check(code, unix_time))
+        let counter = totp
+            .check(code, unix_time)
+            .map(i64::try_from)
+            .transpose()
+            .map_err(|_| TotpError::InvalidTime)?;
+
+        Ok(counter.filter(|counter| last_accepted_counter.is_none_or(|last| *counter > last)))
     }
 
     fn builder(&self) -> Builder {

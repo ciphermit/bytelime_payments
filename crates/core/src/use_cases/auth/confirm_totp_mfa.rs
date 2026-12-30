@@ -1,4 +1,3 @@
-use crate::db::identity::confirm_user_authenticator::confirm_user_authenticator;
 use crate::db::identity::create_recovery_codes::create_recovery_codes;
 use crate::db::identity::create_security_event::create_security_event;
 use crate::db::identity::create_user_session::create_user_session;
@@ -7,6 +6,7 @@ use crate::db::identity::find_unconfirmed_totp::find_unconfirmed_totp;
 use crate::db::identity::lock_user::lock_user;
 use crate::db::identity::revoke_user_sessions::revoke_user_sessions;
 use crate::db::identity::update_totp_last_accepted_counter::update_totp_last_accepted_counter;
+use crate::db::identity::update_user_authenticator::update_user_authenticator;
 use crate::entities::session::session::{CompletedMfa, NewSession, Session};
 use crate::security::recovery_code_hasher::RecoveryCodeHasher;
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};
@@ -117,7 +117,7 @@ impl ConfirmTotpMfaUc {
         .await?
         .ok_or(ConfirmTotpMfaError::InvalidSession)?;
 
-        let unconfirmed_totp = find_unconfirmed_totp(
+        let mut unconfirmed_totp = find_unconfirmed_totp(
             &mut *tx,
             authenticator_id,
             command.authenticated_user.id,
@@ -131,11 +131,11 @@ impl ConfirmTotpMfaUc {
             .decrypt(&unconfirmed_totp.secret, &authenticator_id)?;
 
         let counter = TotpSecret::from_bytes(secret_bytes)
-            .matching_counter(&command.totp_value, now)?
+            .matching_counter(&command.totp_value, now, None)?
             .ok_or(ConfirmTotpMfaError::InvalidCode)?;
 
-        let counter = i64::try_from(counter).context("TOTP counter out of range")?;
-        confirm_user_authenticator(&mut *tx, &authenticator_id, Some(now)).await?;
+        unconfirmed_totp.authenticator.confirm(now);
+        update_user_authenticator(&mut *tx, &unconfirmed_totp.authenticator).await?;
         update_totp_last_accepted_counter(&mut *tx, &authenticator_id, counter).await?;
 
         let user_id = command.authenticated_user.id;
@@ -155,9 +155,9 @@ impl ConfirmTotpMfaUc {
             token_hash: session_token.hash(),
             ip_address: command.ip_address,
             user_agent: command.user_agent.clone(),
-            expires_at: current_session.expires_at,
-            authenticated_at: current_session.authenticated_at,
-            primary_auth_method: current_session.primary_auth_method,
+            expires_at: current_session.expires_at(),
+            authenticated_at: current_session.authenticated_at(),
+            primary_auth_method: current_session.primary_auth_method(),
             mfa: Some(CompletedMfa::new(MfaMethod::Totp, now)),
         });
         create_user_session(&mut *tx, &session).await?;

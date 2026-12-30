@@ -6,9 +6,10 @@ pub async fn update_user_authenticator(
     authenticator: &UserAuthenticator,
 ) -> Result<(), anyhow::Error> {
     sqlx::query!(
-        r#"UPDATE user_authenticators SET confirmed_at = $1 WHERE id = $2"#,
+        r#"UPDATE user_authenticators SET confirmed_at = $2, revoked_at = $3 WHERE id = $1"#,
+        authenticator.id().as_uuid(),
         authenticator.confirmed_at(),
-        authenticator.id().as_uuid()
+        authenticator.revoked_at()
     )
     .execute(ex)
     .await?;

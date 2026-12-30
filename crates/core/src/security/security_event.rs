@@ -56,6 +56,11 @@ pub enum SecurityEvent {
         method: MfaMethod,
         session_id: SessionId,
     },
+    MfaDisableFailed {
+        authenticator_id: AuthenticatorId,
+        method: MfaMethod,
+        session_id: SessionId,
+    },
 }
 
 impl SecurityEvent {
@@ -69,6 +74,7 @@ impl SecurityEvent {
             Self::MfaSetupStarted { .. } => "mfa_setup_started",
             Self::MfaEnabled { .. } => "mfa_enabled",
             Self::MfaDisabled { .. } => "mfa_disabled",
+            Self::MfaDisableFailed { .. } => "mfa_disable_failed",
         }
     }
 
@@ -128,6 +134,15 @@ impl SecurityEvent {
                 "method": method,
             }),
             Self::MfaDisabled {
+                session_id,
+                authenticator_id,
+                method,
+            } => json!({
+                "session_id": session_id,
+                "authenticator_id": authenticator_id,
+                "method": method,
+            }),
+            Self::MfaDisableFailed {
                 session_id,
                 authenticator_id,
                 method,

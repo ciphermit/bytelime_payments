@@ -1,30 +1,21 @@
-use crate::vo::identity::auth_method::AuthMethod;
+use crate::db::identity::find_session_by_token_hash::SessionRow;
+use crate::entities::session::session::Session;
 use crate::vo::identity::user_id::UserId;
 use crate::vo::session::session_id::SessionId;
 use sqlx::PgExecutor;
-use time::OffsetDateTime;
-
-pub(crate) struct ActiveSession {
-    pub primary_auth_method: AuthMethod,
-    pub authenticated_at: OffsetDateTime,
-    pub expires_at: OffsetDateTime,
-}
-
-struct Row {
-    primary_auth_method: String,
-    authenticated_at: OffsetDateTime,
-    expires_at: OffsetDateTime,
-}
 
 pub(crate) async fn find_active_session(
     ex: impl PgExecutor<'_>,
     session_id: SessionId,
     user_id: UserId,
-) -> Result<Option<ActiveSession>, anyhow::Error> {
+) -> Result<Option<Session>, anyhow::Error> {
     let row = sqlx::query_as!(
-        Row,
+        SessionRow,
         r#"
-        SELECT primary_auth_method, authenticated_at, expires_at
+        SELECT
+            id, user_id, token_hash, ip_address, user_agent,
+            expires_at, authenticated_at, primary_auth_method,
+            mfa_method, mfa_verified_at, revoked_at
         FROM user_sessions
         WHERE id = $1
           AND user_id = $2
@@ -38,17 +29,5 @@ pub(crate) async fn find_active_session(
     .fetch_optional(ex)
     .await?;
 
-    row.map(ActiveSession::try_from).transpose()
-}
-
-impl TryFrom<Row> for ActiveSession {
-    type Error = anyhow::Error;
-
-    fn try_from(row: Row) -> Result<Self, Self::Error> {
-        Ok(Self {
-            primary_auth_method: row.primary_auth_method.parse()?,
-            authenticated_at: row.authenticated_at,
-            expires_at: row.expires_at,
-        })
-    }
+    row.map(Session::try_from).transpose()
 }
