@@ -34,6 +34,10 @@ pub enum SecurityEvent {
         primary_auth_method: AuthMethod,
         allowed_mfa_methods: Vec<MfaMethod>,
     },
+    MfaVerificationFailed {
+        pending_authentication_id: PendingAuthenticationId,
+        method: MfaMethod,
+    },
     Logout {
         session_id: SessionId,
     },
@@ -47,6 +51,11 @@ pub enum SecurityEvent {
         method: MfaMethod,
         session_id: SessionId,
     },
+    MfaDisabled {
+        authenticator_id: AuthenticatorId,
+        method: MfaMethod,
+        session_id: SessionId,
+    },
 }
 
 impl SecurityEvent {
@@ -55,9 +64,11 @@ impl SecurityEvent {
             Self::LoginFailed { .. } => "login_failed",
             Self::LoginSucceeded { .. } => "login_succeeded",
             Self::MfaChallengeIssued { .. } => "mfa_challenge_issued",
+            Self::MfaVerificationFailed { .. } => "mfa_verification_failed",
             Self::Logout { .. } => "logout",
             Self::MfaSetupStarted { .. } => "mfa_setup_started",
             Self::MfaEnabled { .. } => "mfa_enabled",
+            Self::MfaDisabled { .. } => "mfa_disabled",
         }
     }
 
@@ -88,6 +99,13 @@ impl SecurityEvent {
                 "primary_auth_method": primary_auth_method,
                 "allowed_mfa_methods": allowed_mfa_methods,
             }),
+            Self::MfaVerificationFailed {
+                pending_authentication_id,
+                method,
+            } => json!({
+                "pending_authentication_id": pending_authentication_id,
+                "method": method,
+            }),
             Self::Logout { session_id } => json!({
                 "session_id": session_id,
             }),
@@ -101,6 +119,15 @@ impl SecurityEvent {
                 "method": method,
             }),
             Self::MfaEnabled {
+                session_id,
+                authenticator_id,
+                method,
+            } => json!({
+                "session_id": session_id,
+                "authenticator_id": authenticator_id,
+                "method": method,
+            }),
+            Self::MfaDisabled {
                 session_id,
                 authenticator_id,
                 method,

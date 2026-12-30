@@ -12,6 +12,7 @@ use crate::vo::identity::user_agent::UserAgent;
 
 use crate::db::identity::create_pending_authentication::create_pending_authentication;
 use crate::db::identity::find_active_user_authenticators::find_active_user_authenticators;
+use crate::db::identity::lock_user::lock_user;
 use crate::security::secure_token::TokenError;
 use crate::vo::session::pending_authentication_id::PendingAuthenticationId;
 use crate::vo::session::pending_authentication_token::PendingAuthenticationToken;
@@ -115,8 +116,18 @@ impl LoginWithPasswordUc {
         }
 
         let now = OffsetDateTime::now_utc();
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .context("failed to start transaction")?;
+
+        // Without the lock, MFA could be enabled between this check and the creation
+        // of the session, leaving an active session that never passed MFA.
+        lock_user(&mut *tx, existing_user.user_id).await?;
+
         let allowed_mfa_methods =
-            find_active_user_authenticators(&self.pool, existing_user.user_id).await?;
+            find_active_user_authenticators(&mut *tx, existing_user.user_id).await?;
 
         if allowed_mfa_methods.is_empty() {
             let session_token = SessionToken::generate()?;
@@ -133,12 +144,6 @@ impl LoginWithPasswordUc {
                 primary_auth_method: AuthMethod::Password,
                 mfa: None,
             });
-
-            let mut tx = self
-                .pool
-                .begin()
-                .await
-                .context("failed to start transaction")?;
 
             create_user_session(&mut *tx, &session).await?;
             create_security_event(
@@ -172,11 +177,6 @@ impl LoginWithPasswordUc {
             allowed_mfa_methods: allowed_mfa_methods.clone(),
         });
 
-        let mut tx = self
-            .pool
-            .begin()
-            .await
-            .context("failed to start transaction")?;
         create_pending_authentication(&mut *tx, &pending_authentication).await?;
         create_security_event(
             &mut *tx,

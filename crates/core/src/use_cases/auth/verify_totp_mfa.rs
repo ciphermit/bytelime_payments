@@ -117,6 +117,17 @@ impl VerifyTotpMfaUc {
         let Some(accepted_counter) = accepted_counter else {
             pending_authentication.register_attempt(now)?;
             update_pending_authentication(&mut *tx, &pending_authentication).await?;
+            create_security_event(
+                &mut *tx,
+                Some(user_id),
+                command.ip_address,
+                &command.user_agent,
+                &SecurityEvent::MfaVerificationFailed {
+                    pending_authentication_id: pending_authentication.id(),
+                    method: MfaMethod::Totp,
+                },
+            )
+            .await?;
             tx.commit().await.context("failed to commit transaction")?;
             return Err(VerifyTotpMfaError::InvalidCode);
         };
