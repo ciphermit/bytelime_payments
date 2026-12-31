@@ -66,10 +66,18 @@ impl App {
             confirm_totp_mfa: ConfirmTotpMfaUc::new(
                 pool.clone(),
                 secret_cipher.clone(),
+                recovery_code_hasher.clone(),
+            ),
+            verify_totp_mfa: VerifyTotpMfaUc::new(
+                pool.clone(),
+                secret_cipher.clone(),
+                recovery_code_hasher.clone(),
+            ),
+            disable_totp_mfa: DisableTotpMfaUc::new(
+                pool.clone(),
+                secret_cipher.clone(),
                 recovery_code_hasher,
             ),
-            verify_totp_mfa: VerifyTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
-            disable_totp_mfa: DisableTotpMfaUc::new(pool.clone(), secret_cipher.clone()),
         };
 
         Ok(Self { config, state })

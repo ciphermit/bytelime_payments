@@ -5,18 +5,22 @@ use crate::db::identity::find_pending_auth_by_token_hash::find_pending_auth_by_t
 use crate::db::identity::lock_user::lock_user;
 use crate::db::identity::update_pending_authentication::update_pending_authentication;
 use crate::db::identity::update_totp_last_accepted_counter::update_totp_last_accepted_counter;
+use crate::db::identity::use_recovery_code::use_recovery_code;
 use crate::entities::session::pending_authentication::PendingAuthenticationError;
 use crate::entities::session::session::{CompletedMfa, NewSession, Session};
+use crate::security::recovery_code_hasher::RecoveryCodeHasher;
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};
 use crate::security::secure_token::TokenError;
 use crate::security::security_event::{MfaContext, SecurityEvent};
 use crate::security::totp_secret::{TotpError, TotpSecret};
 use crate::vo::identity::mfa_method::MfaMethod;
+use crate::vo::identity::recovery_code::RecoveryCode;
 use crate::vo::identity::user_agent::UserAgent;
 use crate::vo::session::pending_authentication_token::PendingAuthenticationToken;
 use crate::vo::session::session_id::SessionId;
 use crate::vo::session::session_token::SessionToken;
 use anyhow::Context;
+use secrecy::{ExposeSecret, SecretString};
 use sqlx::PgPool;
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -24,8 +28,8 @@ use time::OffsetDateTime;
 
 #[derive(Debug, thiserror::Error)]
 pub enum VerifyTotpMfaError {
-    #[error("Invalid TOTP code")]
-    InvalidCode,
+    #[error("Invalid MFA proof")]
+    InvalidProof,
 
     #[error("Unauthenticated")]
     Unauthenticated,
@@ -53,20 +57,31 @@ pub enum VerifyTotpMfaError {
 pub struct VerifyTotpMfaUc {
     pool: PgPool,
     secret_cipher: Arc<SecretCipher>,
+    recovery_code_hasher: Arc<RecoveryCodeHasher>,
+}
+
+pub enum VerifyTotpMfaProof {
+    Totp(SecretString),
+    RecoveryCode(SecretString),
 }
 
 pub struct VerifyTotpMfaCommand {
     pub ip_address: IpAddr,
     pub user_agent: UserAgent,
-    pub totp_value: String,
+    pub proof: VerifyTotpMfaProof,
     pub pending_authentication_token: PendingAuthenticationToken,
 }
 
 impl VerifyTotpMfaUc {
-    pub fn new(pool: PgPool, secret_cipher: Arc<SecretCipher>) -> Self {
+    pub fn new(
+        pool: PgPool,
+        secret_cipher: Arc<SecretCipher>,
+        recovery_code_hasher: Arc<RecoveryCodeHasher>,
+    ) -> Self {
         Self {
             pool,
             secret_cipher,
+            recovery_code_hasher,
         }
     }
 
@@ -99,18 +114,34 @@ impl VerifyTotpMfaUc {
 
         let authenticator_id = confirmed_totp.authenticator.id();
 
-        let secret_bytes = self
-            .secret_cipher
-            .decrypt(&confirmed_totp.secret, &authenticator_id)?;
+        let is_valid_proof = match &command.proof {
+            VerifyTotpMfaProof::Totp(value) => {
+                let secret_bytes = self
+                    .secret_cipher
+                    .decrypt(&confirmed_totp.secret, &authenticator_id)?;
 
-        let accepted_counter = TotpSecret::from_bytes(secret_bytes)
-            .matching_counter(
-                &command.totp_value,
-                now,
-                confirmed_totp.last_accepted_counter,
-            )?;
+                let accepted_counter = TotpSecret::from_bytes(secret_bytes).matching_counter(
+                    value.expose_secret(),
+                    now,
+                    confirmed_totp.last_accepted_counter,
+                )?;
 
-        let Some(accepted_counter) = accepted_counter else {
+                if let Some(counter) = accepted_counter {
+                    update_totp_last_accepted_counter(&mut *tx, &authenticator_id, counter).await?;
+                }
+
+                accepted_counter.is_some()
+            }
+            VerifyTotpMfaProof::RecoveryCode(value) => match RecoveryCode::parse(value) {
+                Ok(code) => {
+                    let code_hash = self.recovery_code_hasher.hash(&code, user_id);
+                    use_recovery_code(&mut *tx, user_id, &code_hash, now).await?
+                }
+                Err(_) => false,
+            },
+        };
+
+        if !is_valid_proof {
             pending_authentication.register_attempt(now)?;
             update_pending_authentication(&mut *tx, &pending_authentication).await?;
             create_security_event(
@@ -125,12 +156,11 @@ impl VerifyTotpMfaUc {
             )
             .await?;
             tx.commit().await.context("failed to commit transaction")?;
-            return Err(VerifyTotpMfaError::InvalidCode);
-        };
+            return Err(VerifyTotpMfaError::InvalidProof);
+        }
 
         pending_authentication.consume(now)?;
         update_pending_authentication(&mut *tx, &pending_authentication).await?;
-        update_totp_last_accepted_counter(&mut *tx, &authenticator_id, accepted_counter).await?;
 
         let session_token = SessionToken::generate()?;
         let session = Session::new(NewSession {

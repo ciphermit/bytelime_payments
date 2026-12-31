@@ -1,4 +1,3 @@
-pub(crate) mod count_mfa_disable_failures;
 pub(crate) mod create_pending_authentication;
 pub(crate) mod create_recovery_codes;
 pub(crate) mod create_security_event;
@@ -24,3 +23,4 @@ pub(crate) mod update_pending_authentication;
 pub(crate) mod update_session;
 pub(crate) mod update_totp_last_accepted_counter;
 pub(crate) mod update_user_authenticator;
+pub(crate) mod use_recovery_code;

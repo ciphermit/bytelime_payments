@@ -1,25 +1,25 @@
-use crate::db::identity::count_mfa_disable_failures::count_mfa_disable_failures;
 use crate::db::identity::create_security_event::create_security_event;
 use crate::db::identity::delete_totp_credential::delete_totp_credential;
 use crate::db::identity::find_active_session::find_active_session;
 use crate::db::identity::find_confirmed_totp::find_confirmed_totp;
 use crate::db::identity::lock_user::lock_user;
 use crate::db::identity::revoke_recovery_codes::revoke_recovery_codes;
-use crate::db::identity::update_session::update_session;
 use crate::db::identity::update_user_authenticator::update_user_authenticator;
+use crate::db::identity::use_recovery_code::use_recovery_code;
+use crate::security::recovery_code_hasher::RecoveryCodeHasher;
 use crate::security::secret_cipher::{SecretCipher, SecretCipherError};
 use crate::security::security_event::SecurityEvent;
 use crate::security::totp_secret::{TotpError, TotpSecret};
 use crate::session::authenticator::AuthenticatedUser;
 use crate::vo::identity::mfa_method::MfaMethod;
+use crate::vo::identity::recovery_code::RecoveryCode;
 use crate::vo::identity::user_agent::UserAgent;
 use anyhow::Context;
+use secrecy::{ExposeSecret, SecretString};
 use sqlx::PgPool;
 use std::net::IpAddr;
 use std::sync::Arc;
 use time::OffsetDateTime;
-
-const MAX_FAILURES_PER_SESSION: i64 = 5;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DisableTotpMfaError {
@@ -29,11 +29,8 @@ pub enum DisableTotpMfaError {
     #[error("TOTP MFA is not enabled")]
     NotEnabled,
 
-    #[error("Invalid TOTP code")]
-    InvalidCode,
-
-    #[error("Session has been revoked after too many invalid codes")]
-    TooManyFailures,
+    #[error("Invalid MFA proof")]
+    InvalidProof,
 
     #[error("Internal Server Error")]
     Internal(#[from] anyhow::Error),
@@ -49,20 +46,31 @@ pub enum DisableTotpMfaError {
 pub struct DisableTotpMfaUc {
     pool: PgPool,
     secret_cipher: Arc<SecretCipher>,
+    recovery_code_hasher: Arc<RecoveryCodeHasher>,
+}
+
+pub enum DisableTotpMfaProof {
+    Totp(SecretString),
+    RecoveryCode(SecretString),
 }
 
 pub struct DisableTotpMfaCommand {
     pub authenticated_user: AuthenticatedUser,
     pub ip_address: IpAddr,
     pub user_agent: UserAgent,
-    pub totp_value: String,
+    pub proof: DisableTotpMfaProof,
 }
 
 impl DisableTotpMfaUc {
-    pub fn new(pool: PgPool, secret_cipher: Arc<SecretCipher>) -> Self {
+    pub fn new(
+        pool: PgPool,
+        secret_cipher: Arc<SecretCipher>,
+        recovery_code_hasher: Arc<RecoveryCodeHasher>,
+    ) -> Self {
         Self {
             pool,
             secret_cipher,
+            recovery_code_hasher,
         }
     }
 
@@ -82,7 +90,7 @@ impl DisableTotpMfaUc {
 
         lock_user(&mut *tx, user_id).await?;
 
-        let mut session = find_active_session(&mut *tx, session_id, user_id)
+        find_active_session(&mut *tx, session_id, user_id)
             .await?
             .ok_or(DisableTotpMfaError::InvalidSession)?;
 
@@ -93,19 +101,30 @@ impl DisableTotpMfaUc {
         let mut authenticator = confirmed_totp.authenticator;
         let authenticator_id = authenticator.id();
 
-        let secret_bytes = self
-            .secret_cipher
-            .decrypt(&confirmed_totp.secret, &authenticator_id)?;
+        let is_valid_proof = match &command.proof {
+            DisableTotpMfaProof::Totp(value) => {
+                let secret_bytes = self
+                    .secret_cipher
+                    .decrypt(&confirmed_totp.secret, &authenticator_id)?;
 
-        let is_valid_code = TotpSecret::from_bytes(secret_bytes)
-            .matching_counter(
-                &command.totp_value,
-                now,
-                confirmed_totp.last_accepted_counter,
-            )?
-            .is_some();
+                TotpSecret::from_bytes(secret_bytes)
+                    .matching_counter(
+                        value.expose_secret(),
+                        now,
+                        confirmed_totp.last_accepted_counter,
+                    )?
+                    .is_some()
+            }
+            DisableTotpMfaProof::RecoveryCode(value) => match RecoveryCode::parse(value) {
+                Ok(code) => {
+                    let code_hash = self.recovery_code_hasher.hash(&code, user_id);
+                    use_recovery_code(&mut *tx, user_id, &code_hash, now).await?
+                }
+                Err(_) => false,
+            },
+        };
 
-        if !is_valid_code {
+        if !is_valid_proof {
             create_security_event(
                 &mut *tx,
                 Some(user_id),
@@ -119,21 +138,9 @@ impl DisableTotpMfaUc {
             )
             .await?;
 
-            let failures = count_mfa_disable_failures(&mut *tx, user_id, session_id).await?;
-            let has_too_many_failures = failures >= MAX_FAILURES_PER_SESSION;
-
-            if has_too_many_failures {
-                session.revoke().context("failed to revoke session")?;
-                update_session(&mut *tx, &session).await?;
-            }
-
             tx.commit().await.context("failed to commit transaction")?;
 
-            return Err(if has_too_many_failures {
-                DisableTotpMfaError::TooManyFailures
-            } else {
-                DisableTotpMfaError::InvalidCode
-            });
+            return Err(DisableTotpMfaError::InvalidProof);
         }
 
         authenticator

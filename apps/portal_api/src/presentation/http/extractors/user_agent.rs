@@ -6,8 +6,6 @@
     };
 
     pub struct ExtractUserAgent(pub UserAgent);
-
-
     impl <S: Send + Sync> FromRequestParts<S> for ExtractUserAgent {
         type Rejection = Infallible;
         async fn from_request_parts(

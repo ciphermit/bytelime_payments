@@ -9,14 +9,17 @@ use axum::{Extension, Json};
 use axum_client_ip::ClientIp;
 use axum_extra::extract::CookieJar;
 use bytelime_payments_core::use_cases::auth::disable_totp_mfa::{
-    DisableTotpMfaCommand, DisableTotpMfaError,
+    DisableTotpMfaCommand, DisableTotpMfaError, DisableTotpMfaProof,
 };
+use secrecy::SecretString;
 use serde::Deserialize;
 use serde_json::json;
 
 #[derive(Deserialize)]
-pub struct DisableTotpMfaPayload {
-    totp_value: String,
+#[serde(rename_all = "snake_case")]
+pub enum DisableTotpMfaPayload {
+    TotpValue(SecretString),
+    RecoveryCode(SecretString),
 }
 
 pub async fn disable_totp_mfa(
@@ -31,14 +34,14 @@ pub async fn disable_totp_mfa(
         authenticated_user,
         ip_address,
         user_agent,
-        totp_value: payload.totp_value,
+        proof: payload.into(),
     };
 
     match app_state.disable_totp_mfa.execute(&command).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(err) => {
             let (status, code, cookie_jar) = match err {
-                DisableTotpMfaError::InvalidSession | DisableTotpMfaError::TooManyFailures => (
+                DisableTotpMfaError::InvalidSession => (
                     StatusCode::UNAUTHORIZED,
                     "invalid_session",
                     session_cookie::remove(cookie_jar),
@@ -46,9 +49,9 @@ pub async fn disable_totp_mfa(
                 DisableTotpMfaError::NotEnabled => {
                     (StatusCode::CONFLICT, "totp_not_enabled", cookie_jar)
                 }
-                DisableTotpMfaError::InvalidCode => (
+                DisableTotpMfaError::InvalidProof => (
                     StatusCode::UNPROCESSABLE_ENTITY,
-                    "invalid_totp_code",
+                    "invalid_mfa_proof",
                     cookie_jar,
                 ),
                 err => {
@@ -62,6 +65,15 @@ pub async fn disable_totp_mfa(
             };
 
             (status, cookie_jar, Json(json!({ "error": code }))).into_response()
+        }
+    }
+}
+
+impl From<DisableTotpMfaPayload> for DisableTotpMfaProof {
+    fn from(payload: DisableTotpMfaPayload) -> Self {
+        match payload {
+            DisableTotpMfaPayload::TotpValue(value) => Self::Totp(value),
+            DisableTotpMfaPayload::RecoveryCode(value) => Self::RecoveryCode(value),
         }
     }
 }

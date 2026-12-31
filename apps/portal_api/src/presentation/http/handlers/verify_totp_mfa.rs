@@ -9,16 +9,18 @@ use axum_client_ip::ClientIp;
 use axum_extra::extract::CookieJar;
 use bytelime_payments_core::entities::session::pending_authentication::PendingAuthenticationError;
 use bytelime_payments_core::use_cases::auth::verify_totp_mfa::{
-    VerifyTotpMfaCommand, VerifyTotpMfaError,
+    VerifyTotpMfaCommand, VerifyTotpMfaError, VerifyTotpMfaProof,
 };
 use bytelime_payments_core::vo::session::pending_authentication_token::PendingAuthenticationToken;
-use secrecy::ExposeSecret;
+use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use serde_json::json;
 
 #[derive(Deserialize)]
-pub struct VerifyTotpMfaPayload {
-    totp_value: String,
+#[serde(rename_all = "snake_case")]
+pub enum VerifyTotpMfaPayload {
+    TotpValue(SecretString),
+    RecoveryCode(SecretString),
 }
 
 pub async fn verify_totp_mfa(
@@ -43,7 +45,7 @@ pub async fn verify_totp_mfa(
     let command = VerifyTotpMfaCommand {
         ip_address,
         user_agent,
-        totp_value: payload.totp_value,
+        proof: payload.into(),
         pending_authentication_token,
     };
 
@@ -59,9 +61,9 @@ pub async fn verify_totp_mfa(
         }
         Err(err) => {
             let (status, code, cookie_jar) = match err {
-                VerifyTotpMfaError::InvalidCode => (
+                VerifyTotpMfaError::InvalidProof => (
                     StatusCode::UNPROCESSABLE_ENTITY,
-                    "invalid_totp_code",
+                    "invalid_mfa_proof",
                     cookie_jar,
                 ),
                 VerifyTotpMfaError::TOTPDisabled => {
@@ -91,6 +93,15 @@ pub async fn verify_totp_mfa(
             };
 
             (status, cookie_jar, Json(json!({ "error": code }))).into_response()
+        }
+    }
+}
+
+impl From<VerifyTotpMfaPayload> for VerifyTotpMfaProof {
+    fn from(payload: VerifyTotpMfaPayload) -> Self {
+        match payload {
+            VerifyTotpMfaPayload::TotpValue(value) => Self::Totp(value),
+            VerifyTotpMfaPayload::RecoveryCode(value) => Self::RecoveryCode(value),
         }
     }
 }

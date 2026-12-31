@@ -9,6 +9,9 @@ const HASH_LEN: usize = 32;
 pub enum RecoveryCodeError {
     #[error("Failed to generate recovery code")]
     GenerationFailed(#[from] getrandom::Error),
+
+    #[error("Invalid recovery code format")]
+    InvalidFormat,
 }
 
 #[derive(Debug)]
@@ -31,6 +34,24 @@ impl RecoveryCode {
         }
 
         Ok(codes)
+    }
+
+    pub fn parse(value: &SecretString) -> Result<Self, RecoveryCodeError> {
+        let code = value
+            .expose_secret()
+            .replace(['-', ' '], "")
+            .to_ascii_lowercase();
+
+        let symbols: [u8; CODE_LEN] = code
+            .as_bytes()
+            .try_into()
+            .map_err(|_| RecoveryCodeError::InvalidFormat)?;
+
+        if !symbols.iter().all(|symbol| ALPHABET.contains(symbol)) {
+            return Err(RecoveryCodeError::InvalidFormat);
+        }
+
+        Ok(Self(SecretBox::new(Box::new(symbols))))
     }
 
     pub fn encode(&self) -> SecretString {
@@ -72,5 +93,39 @@ impl RecoveryCodeHash {
 
     pub(crate) fn as_bytes(&self) -> &[u8; HASH_LEN] {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(value: &str) -> Result<RecoveryCode, RecoveryCodeError> {
+        RecoveryCode::parse(&SecretString::from(value))
+    }
+
+    #[test]
+    fn parses_encoded_code() {
+        for code in RecoveryCode::generate_set().unwrap() {
+            let parsed = RecoveryCode::parse(&code.encode()).unwrap();
+            assert_eq!(parsed.as_bytes(), code.as_bytes());
+        }
+    }
+
+    #[test]
+    fn ignores_case_separators_and_spaces() {
+        for value in ["abcd-2345", "ABCD-2345", "abcd2345", " abcd 2345 "] {
+            assert_eq!(parse(value).unwrap().as_bytes(), b"abcd2345");
+        }
+    }
+
+    #[test]
+    fn rejects_malformed_codes() {
+        for value in ["", "-", "abcd-234", "abcd-23456", "abcd-234i", "abcd-234é"] {
+            assert!(matches!(
+                parse(value),
+                Err(RecoveryCodeError::InvalidFormat)
+            ));
+        }
     }
 }
